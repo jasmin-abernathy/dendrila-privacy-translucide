@@ -141,6 +141,13 @@ echo 'fixture session';
                     page.on("request", lambda req: hits.append(req.url))
                     page.goto(url + "/")
                     page.locator(".dp-panel").wait_for(state="visible")
+                    actions = page.locator(".dp-actions > button")
+                    assert actions.count() == 4
+                    boxes = [actions.nth(i).bounding_box() for i in range(4)]
+                    assert all(b["height"] >= 44 and abs(b["width"]-boxes[0]["width"]) < 1 for b in boxes)
+                    assert abs(boxes[0]["y"]-boxes[1]["y"]) < 1 and abs(boxes[2]["y"]-boxes[3]["y"]) < 1
+                    assert boxes[2]["y"] >= boxes[0]["y"] + boxes[0]["height"]
+                    assert abs(boxes[0]["x"]-boxes[2]["x"]) < 1 and abs(boxes[1]["x"]-boxes[3]["x"]) < 1
                     assert not any("fixture-map.html" in hit for hit in hits)
                     page.get_by_role("button", name="Tout accepter").click()
                     page.locator('iframe[title="Local map"]').wait_for()

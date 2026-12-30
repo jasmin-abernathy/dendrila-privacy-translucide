@@ -25,7 +25,19 @@ with sync_playwright() as p:
         assert page.locator("body").evaluate("(e)=>e.scrollWidth<=innerWidth")
         box = panel.bounding_box()
         assert box["x"] >= 0 and box["x"] + box["width"] <= width + 1
-        assert page.get_by_role("button", name="Tout accepter").bounding_box()["height"] >= 44
+        # Four equally wide touch targets in two rows, even at 320px.
+        actions = panel.locator(".dp-actions > button")
+        assert actions.count() == 4
+        boxes = [actions.nth(i).bounding_box() for i in range(4)]
+        assert all(b["height"] >= 44 for b in boxes)
+        assert abs(boxes[0]["y"]-boxes[1]["y"]) < 1 and abs(boxes[2]["y"]-boxes[3]["y"]) < 1
+        assert boxes[2]["y"] >= boxes[0]["y"] + boxes[0]["height"]
+        assert abs(boxes[0]["x"]-boxes[2]["x"]) < 1 and abs(boxes[1]["x"]-boxes[3]["x"]) < 1
+        assert all(abs(b["width"]-boxes[0]["width"]) < 1 for b in boxes)
+        page.get_by_role("button",name="Fermer sans modifier").click()
+        panel.wait_for(state="hidden")
+        assert not any("fixture" in x for x in hits)
+        page.get_by_role("button",name="Gérer mes choix de confidentialité").click()
         page.get_by_role("button",name="Tout refuser").click()
         panel.wait_for(state="hidden")
         page.reload()

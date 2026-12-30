@@ -185,8 +185,8 @@
   const accept = button('Tout accepter', () => save(Object.fromEntries(keys.map(k => [k,true]))));
   accept.disabled = gpc;
   const custom = button('Enregistrer mes choix', () => save(Object.fromEntries(keys.map(k => [k,checkboxes.get(k).checked]))));
-  actions.append(refuse,accept,custom);
-  panel.append(controls, actions, button('Fermer sans modifier', close),status);
+  actions.append(refuse,accept,custom,button('Fermer sans modifier',close));
+  panel.append(controls,actions,status);
   root.append(manage,panel);
   document.addEventListener('click', event => {
     const trigger = event.target.closest && event.target.closest('[data-dp-open]');
