@@ -1,6 +1,6 @@
 # Dendrila Privacy pour Translucide
 
-Version 0.1.1 — alpha indépendante de Le Potager du Web, compatible par conception avec les thèmes PHP et sites statiques. Ce n'est pas une extension officielle du collectif Translucide. Aucun fichier du cœur du CMS n'est modifié. GPL-2.0-or-later.
+Version 0.2.0 — alpha indépendante de Le Potager du Web, compatible par conception avec les thèmes PHP et sites statiques. Ce n'est pas une extension officielle du collectif Translucide. Aucun fichier du cœur du CMS n'est modifié. GPL-2.0-or-later.
 
 ## Principe : supprimer avant de demander
 
@@ -14,19 +14,17 @@ Version 0.1.1 — alpha indépendante de Le Potager du Web, compatible par conce
 
 1. Copier le répertoire `module/` dans le thème actif, par exemple `theme/mon-theme/dendrila-privacy/`.
 2. Copier `config.example.php` vers `config.php` dans ce dossier. Déclarer les finalités et services réellement présents, avec un identifiant unique pour chaque service et une version. Les informations de cette configuration sont publiques ; ne jamais y mettre de secret.
-3. Dans le pied de page global du thème, inclure et appeler :
+3. À la **fin** du `config.php` principal du CMS (après les réglages de thème et du hook), ajouter cette seule ligne PHP, en adaptant `default` au thème actif :
 
 ~~~php
-<?php
-require_once __DIR__ . '/dendrila-privacy/render.php';
-dendrila_privacy_render(
-    require __DIR__ . '/dendrila-privacy/config.php',
-    '/theme/mon-theme/dendrila-privacy'
-);
-?>
+require_once __DIR__ . '/theme/default/dendrila-privacy/translucide/bootstrap.php';
 ~~~
 
-Adapter le chemin URL si le site est installé dans un sous-dossier. L'exemple suppose que le pied de page est dans le dossier du thème. Le script est différé et sans dépendance. Pour un site statique, le HTML produit doit contenir le bloc de configuration et les références aux ressources ; régénérer **toutes** les pages après installation ou modification et contrôler leurs chemins. Voir `examples/static.html`.
+Le module utilise le hook natif `after_get_tag` et préserve le hook déjà configuré. Ne pas ajouter également l'ancien appel manuel au pied de page. Si vous migrez depuis 0.1.1, retirez cet appel. Le script est différé et sans dépendance. Pour un site statique, régénérer **toutes** les pages après installation ou modification et contrôler leurs chemins. Ne pas mettre en cache une administration.
+
+L'administration est accessible via `/theme/default/dendrila-privacy/translucide/admin.php` (adapter thème et sous-dossier), réservée aux comptes actifs ayant le droit `edit-admin` et une session Translucide valide. Le lien apparaît aussi sur les pages PHP pour ces comptes. Si le site utilise une restriction IP personnalisée `ip_security`, l'accès est volontairement refusé dans cette alpha. L'audit reste en lecture seule et ne contacte aucun tiers.
+
+Par défaut, `native_mode = report` signale Google Analytics, Plausible, Matomo et Facebook configurés dans le CMS sans les modifier. Le mode `block` désactive leur intégration native sur le rendu public, sans toucher à la configuration du CMS ni aux connexions sociales côté serveur ; cela peut supprimer le suivi natif et certaines fonctions Facebook. Pour réintroduire un service soumis à consentement, le déclarer dans Dendrila et le déplacer dans un template inerte. Le module ne transforme pas automatiquement les liens ou cartes existants.
 
 4. Remplacer les intégrations facultatives existantes par des blocs inertes placés dans les modèles. Ne laisser aucune version active parallèle, aucun préchargement, pixel ou appel dynamique autonome. Exemple pour une carte :
 
@@ -42,7 +40,7 @@ Adapter le chemin URL si le site est installé dans un sous-dossier. L'exemple s
 
 Déclarer le service `carte` et sa finalité dans la configuration, uniquement si un consentement est nécessaire selon les traitements effectivement réalisés. Pour Leaflet ou autre bibliothèque de cartes, placer également l'initialisation et les appels vers les tuiles externes dans un bloc inerte. Une carte entièrement locale peut rester hors consentement si aucun traceur soumis à consentement n'est utilisé. Un simple lien vers une carte n'est pas équivalent à une carte intégrée ; retirer les paramètres de suivi superflus et les attributs ping, expliquer à l'utilisateur le départ vers un service tiers si utile.
 
-**YouTube natif de Translucide :** son gestionnaire de clic remplace le bouton vidéo par une iframe. Pour les intégrations soumises à consentement, remplacer la structure et le déclencheur du thème par le bloc `template` ci-dessus et un bouton de gestion ; ne pas laisser le gestionnaire natif lancer directement le tiers. Les classes et modèles exacts doivent être contrôlés sur l'installation cible.
+**YouTube natif de Translucide :** son gestionnaire de clic remplace le bouton vidéo par une iframe. Pour les intégrations soumises à consentement, remplacer la structure et le déclencheur du thème par le bloc `template` ci-dessus et un bouton de gestion ; ne pas laisser le gestionnaire natif lancer directement le tiers. La structure native utilise notamment `data-video` et peut charger une vignette distante ; elle est signalée par l’audit.
 
 ## Audit local
 
@@ -86,7 +84,7 @@ Compléter les champs manquants et vérifier les informations avant publication 
 - Le reçu local contient uniquement la version, la date et les choix. Il ne constitue pas un registre opposable côté responsable de traitement. Conserver les versions des configurations, captures des interfaces et preuves des tests ; une stratégie de preuve complémentaire et proportionnée peut être nécessaire.
 - La durée de 180 jours est une valeur de conception inspirée des recommandations CNIL, à adapter si nécessaire.
 - Ni certification RGPD, ni conformité RGAA attestée, ni intégration officielle. Aucune télémétrie du module.
-- Une recette sur une installation Translucide vierge, puis une copie du thème réel, reste requise. L'interface d'administration intégrée et la validation de l'audit réseau sur un site installé sont les prochaines étapes. Ne pas déployer sur un site client avant cette recette.
+- La recette automatisée utilise le code Translucide fourni (commit 98ca035af8b8067b674c059e04b5f24a2809876f), une base SQLite factice et le thème par défaut. Une recette sur une copie de chaque thème réel, les réglages spécifiques de l’hébergement et les requêtes réseau restent requises avant production. L’audit d’administration se limite à 1 000 lignes par table, 200 fichiers et 5 000 résultats ; il peut manquer des références construites dynamiquement ou hors de ces zones.
 
 Sources : [CNIL — cookies et traceurs](https://www.cnil.fr/fr/cookies-et-autres-traceurs/regles/cookies/comment-mettre-mon-site-web-en-conformite), [mesure d'audience](https://www.cnil.fr/fr/cookies-solutions-pour-les-outils-de-mesure-daudience), [Translucide](https://framagit.org/translucide/Translucide), [charte de contribution (sans IA)](https://framagit.org/translucide/Translucide/-/blob/master/contributing.md), [Dendrila Privacy WordPress](https://github.com/jasmin-abernathy/dendrila-privacy).
 
@@ -99,6 +97,7 @@ php -l module/render.php
 python3 -m pip install playwright==1.62.0
 python3 -m playwright install chromium
 python3 tests/browser.py
+python3 tests/translucide.py
 ~~~
 
 La recette navigateur utilise uniquement des services locaux factices, en six largeurs d'écran. Elle couvre blocage initial, refus conservé, consentement granulaire, acceptation globale, retrait, version de politique et GPC. PHP 7.4+ visé ; test sur version disponible en CI.
