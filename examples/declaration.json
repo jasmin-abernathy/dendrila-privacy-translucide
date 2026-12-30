@@ -1,0 +1,12 @@
+{
+  "controller": "",
+  "rights_contact": "",
+  "hosting": "",
+  "processing": [{"purpose":"Formulaire de contact","data":"","basis":"","recipients":"","retention":"","transfers":""}],
+  "trackers": [{"name":"Cookie ou traceur à vérifier","provider":"","purpose":"","retention":"","consent":"","policy":""}],
+  "choice_method": "",
+  "rights_method": "",
+  "publisher": "",
+  "publisher_details": "",
+  "publication_director": ""
+}

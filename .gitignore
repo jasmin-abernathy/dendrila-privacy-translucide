@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+declaration.json
+!examples/declaration.json
+audit.json
+brouillon-confidentialite.md
+module/config.php
