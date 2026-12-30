@@ -5,6 +5,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1] / "tools"))
 from audit import scan
 from documentation import generate
+from browser_audit import request_record, cookie_record
 
 class Tests(unittest.TestCase):
     def test_audit(self):
@@ -32,6 +33,13 @@ class Tests(unittest.TestCase):
             self.assertTrue(any(x["value"]=="tile.openstreetmap.org" for x in r["findings"]))
             self.assertNotIn("secret",str(r))
             self.assertNotIn("private",str(r))
+    def test_browser_redaction(self):
+        r=request_record("https://tile.openstreetmap.org/a?user=private","image","example.test")
+        self.assertTrue(r["external"])
+        self.assertEqual(r["service"],"OpenStreetMap (carte ou tuiles)")
+        self.assertNotIn("private",str(r))
+        self.assertNotIn("value",cookie_record({"name":"test","value":"secret","domain":"example.test"}))
+        self.assertIsNone(request_record("data:hello","image","example.test"))
     def test_documents(self):
         result=generate({"controller":"Entreprise X","processing":[{"purpose":"Contact"}]})
         self.assertIn("Entreprise X",result)

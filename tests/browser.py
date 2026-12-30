@@ -4,6 +4,7 @@ import http.server
 import os
 from pathlib import Path
 import threading
+import sys
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
@@ -58,4 +59,12 @@ with sync_playwright() as p:
     assert page.get_by_role("checkbox").nth(0).is_disabled()
     page.close()
     browser.close()
+sys.path.insert(0,str(root / "tools"))
+from browser_audit import audit
+report = audit(url, 1, os.environ.get("CHROMIUM") or None)
+assert not report["navigation_failed"]
+assert not any(r["external"] for r in report["requests"])
+assert any(r["resource"] == "script" for r in report["requests"])
+assert not report["cookies"]
+print("OK browser audit")
 server.shutdown()

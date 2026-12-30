@@ -5,3 +5,5 @@ declaration.json
 audit.json
 brouillon-confidentialite.md
 module/config.php
+audit-reseau.json
+.venv/

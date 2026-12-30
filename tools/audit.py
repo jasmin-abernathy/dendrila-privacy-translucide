@@ -74,7 +74,7 @@ class Audit(HTMLParser):
             value = attrs.get(attr) or ""
             if attr == "href" and tag not in ("a", "area", "link", "image", "use"):
                 continue
-            if attr == "href" and tag in ("a", "area") and value.startswith("/") and not value.startswith("//"):
+            if attr == "href" and tag in ("a", "area") and value and not value.startswith("//") and not urlsplit(value).scheme:
                 parsed = urlsplit(value)
                 tracking = sorted({k.lower() for k, _ in parse_qsl(parsed.query, keep_blank_values=True)
                                    if k.lower().startswith("utm_") or k.lower() in ("gclid","fbclid","msclkid","dclid","ttclid","mc_eid","_ga","igshid","yclid")})

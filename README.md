@@ -56,6 +56,18 @@ Analyser les sources du thème **et** les HTML générés (mode statique). Les s
 
 Les configurations, dossiers cachés/cache/uploads/vendor et fichiers de plus de 2 Mo sont exclus ; les configurations et autres zones ignorées doivent être vérifiées manuellement. Aucun appel réseau, aucun suivi des redirections, aucune exécution des scripts. Vérifier également l'onglet Réseau/Stockage du navigateur, les appels serveur et les intégrations dynamiques en situation réelle. Un résultat vide ne garantit ni l'absence de traçage ni l'exemption de consentement.
 
+## Audit navigateur optionnel
+
+Pour observer le chargement **réel**, sur une page que vous êtes autorisé à tester, avec un navigateur vierge : 
+
+~~~sh
+python3 -m pip install playwright==1.62.0
+python3 -m playwright install chromium
+python3 tools/browser_audit.py https://mon-site.fr/ --authorized --output audit-reseau.json
+~~~
+
+Cet outil déclenche de vraies requêtes, y compris vers des fournisseurs tiers présents sur le site. Il ne clique sur aucun lien, n'accepte aucun consentement, ne remplit aucun formulaire et ne garde pas les valeurs des cookies ou les URLs complètes. Il liste les domaines réellement sollicités, le type de ressource, les noms et attributs des cookies et les noms des clés de stockage accessibles. Une carte peut transmettre des données sans cookie ; les requêtes de tuiles sont donc signalées. Tester séparément les pages contenant une carte, vidéo ou formulaire. Les liens sortants ne sont pas suivis automatiquement : les indications de l'audit statique doivent être interprétées selon leur comportement. Ne pas utiliser sur des pages privées ou non autorisées.
+
 ## Documentation légale
 
 ~~~sh
@@ -74,7 +86,7 @@ Compléter les champs manquants et vérifier les informations avant publication 
 - Le reçu local contient uniquement la version, la date et les choix. Il ne constitue pas un registre opposable côté responsable de traitement. Conserver les versions des configurations, captures des interfaces et preuves des tests ; une stratégie de preuve complémentaire et proportionnée peut être nécessaire.
 - La durée de 180 jours est une valeur de conception inspirée des recommandations CNIL, à adapter si nécessaire.
 - Ni certification RGPD, ni conformité RGAA attestée, ni intégration officielle. Aucune télémétrie du module.
-- Une recette sur une installation Translucide vierge, puis une copie du thème réel, reste requise. L'interface d'administration intégrée et l'observation automatique du réseau sur un site installé sont les prochaines étapes. Ne pas déployer sur un site client avant cette recette.
+- Une recette sur une installation Translucide vierge, puis une copie du thème réel, reste requise. L'interface d'administration intégrée et la validation de l'audit réseau sur un site installé sont les prochaines étapes. Ne pas déployer sur un site client avant cette recette.
 
 Sources : [CNIL — cookies et traceurs](https://www.cnil.fr/fr/cookies-et-autres-traceurs/regles/cookies/comment-mettre-mon-site-web-en-conformite), [mesure d'audience](https://www.cnil.fr/fr/cookies-solutions-pour-les-outils-de-mesure-daudience), [Translucide](https://framagit.org/translucide/Translucide), [charte de contribution (sans IA)](https://framagit.org/translucide/Translucide/-/blob/master/contributing.md), [Dendrila Privacy WordPress](https://github.com/jasmin-abernathy/dendrila-privacy).
 
