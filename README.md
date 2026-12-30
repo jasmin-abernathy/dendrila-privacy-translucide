@@ -10,23 +10,105 @@ Version 0.2.1 — alpha indépendante de Le Potager du Web, compatible par conce
 - Audit statique local des sources et pages rendues, incluant cartes intégrées, tuiles, scripts, liens sortants, raccourcisseurs, paramètres de suivi et liens ping.
 - Assistant documentaire local : brouillons de politique de confidentialité, inventaire de traceurs et mentions légales. Pas de publication automatique.
 
-## Installation dans un thème Translucide
+## Installation pas à pas
 
-1. Copier le répertoire `module/` dans le thème actif, par exemple `theme/mon-theme/dendrila-privacy/`.
-2. Copier `config.example.php` vers `config.php` dans ce dossier. Déclarer les finalités et services réellement présents, avec un identifiant unique pour chaque service et une version. Les informations de cette configuration sont publiques ; ne jamais y mettre de secret.
-3. À la **fin** du `config.php` principal du CMS (après les réglages de thème et du hook), ajouter cette seule ligne PHP, en adaptant `default` au thème actif :
+Dendrila Privacy est un **module de thème**, pas un plugin WordPress ni une extension à activer dans un gestionnaire Translucide. Il ne modifie pas le cœur du CMS. Une installation standard de Translucide avec son thème actif et un accès aux fichiers est nécessaire.
+
+- PHP 7.4+ pour le module ; utilisez une version de PHP prise en charge par votre installation Translucide. La recette est faite sous PHP 8.5 avec SQLite. DOM est recommandé pour l'audit HTML ; le module utilise le pilote de base déjà employé par le CMS.
+- Un compte Translucide disposant du droit `edit-admin` est nécessaire pour consulter l'audit.
+- Un accès SFTP, SSH ou gestionnaire de fichiers de l'hébergeur suffit. **Node.js, npm, Python et WordPress ne sont pas nécessaires** pour installer les fichiers prêts à l'emploi.
+- Testez d'abord sur une copie de votre site ; sauvegardez le `config.php` principal, le thème et la base.
+
+Vous pouvez essayer le fonctionnement sur le [laboratoire de démonstration](https://test-translucide.lepotager.org/), avec une carte et un traceur locaux factices.
+
+### 1. Télécharger le module
+
+Dans le [dépôt GitHub](https://github.com/jasmin-abernathy/dendrila-privacy-translucide), utilisez **Code → Download ZIP** (un accès au dépôt est nécessaire). Décompressez l'archive. Seul le dossier `module/` est nécessaire pour l'installation : ne transférez pas `src/`, `tools/`, `tests/`, l'archive de test du CMS ou les dépendances de construction sur le serveur.
+
+### 2. Repérer le thème et copier les fichiers
+
+Ouvrez le fichier `config.php` situé à la racine de Translucide. Repérez la valeur de `$GLOBALS['theme']`. Si elle vaut `default`, le thème actif est `theme/default/`.
+
+À l'aide du gestionnaire de fichiers ou de SFTP, copiez le dossier `module/` dans le thème actif et renommez-le en `dendrila-privacy`. Le résultat doit ressembler à ceci :
+
+~~~text
+racine-du-site/
+├── config.php                    # configuration principale Translucide
+├── index.php
+└── theme/
+    └── default/
+        └── dendrila-privacy/
+            ├── config.example.php
+            ├── privacy.js
+            ├── privacy.css
+            ├── render.php
+            └── translucide/
+                ├── bootstrap.php
+                └── admin.php
+~~~
+
+Si le thème porte un autre nom, remplacez `default` par son nom exact partout dans la suite. Cette installation ne doit pas créer un dossier supplémentaire `dendrila-privacy/module/`.
+
+### 3. Créer la configuration du module
+
+Dans `theme/default/dendrila-privacy/`, dupliquez `config.example.php` sous le nom `config.php` (sans écraser un fichier existant). À ne pas confondre avec le `config.php` principal du CMS.
+
+Conservez initialement `native_mode` à `report` et les tableaux `categories` et `services` vides. Remplacez `mon-site` par un identifiant unique de site composé de lettres minuscules, chiffres, tirets ou underscores, commençant par une lettre. Aucune clé secrète dans ce fichier : les informations de services sont destinées au navigateur.
+
+### 4. Activer le module dans le CMS
+
+Dans le **config.php principal**, ajoutez la ligne suivante tout à la fin, après la définition du thème, de la racine `$GLOBALS['root']` et des hooks. Placez-la avant l’éventuel `?>` final (ou ajoutez-la directement à la fin d'un fichier PHP sans fermeture).
 
 ~~~php
 require_once __DIR__ . '/theme/default/dendrila-privacy/translucide/bootstrap.php';
 ~~~
 
-Le module utilise le hook natif `after_get_tag` et préserve le hook déjà configuré. Ne pas ajouter également l'ancien appel manuel au pied de page. Si vous migrez depuis 0.1.1, retirez cet appel. Le script est différé et sans dépendance. Pour un site statique, régénérer **toutes** les pages après installation ou modification et contrôler leurs chemins. Ne pas mettre en cache une administration.
+Si vous utilisez un autre thème, adaptez ce chemin. Sauvegardez le fichier et ouvrez votre site pour vous assurer qu'il répond normalement. Le module utilise le hook natif `after_get_tag` et conserve l'éventuel hook préexistant. Ne pas ajouter aussi l'ancien appel manuel au pied de page. Si vous migrez depuis 0.1.1, retirez cet appel.
 
-L'administration est accessible via `/theme/default/dendrila-privacy/translucide/admin.php` (adapter thème et sous-dossier), réservée aux comptes actifs ayant le droit `edit-admin` et une session Translucide valide. Le lien apparaît aussi sur les pages PHP pour ces comptes. Si le site utilise une restriction IP personnalisée `ip_security`, l'accès est volontairement refusé dans cette alpha. L'audit reste en lecture seule et ne contacte aucun tiers.
+### 5. Effectuer un premier audit
 
-Par défaut, `native_mode = report` signale Google Analytics, Plausible, Matomo et Facebook configurés dans le CMS sans les modifier. Le mode `block` désactive leur intégration native sur le rendu public, sans toucher à la configuration du CMS ni aux connexions sociales côté serveur ; cela peut supprimer le suivi natif et certaines fonctions Facebook. Pour réintroduire un service soumis à consentement, le déclarer dans Dendrila et le déplacer dans un template inerte. Le module ne transforme pas automatiquement les liens ou cartes existants.
+Connectez-vous normalement à Translucide via le bouton d'édition du site, avec un compte administrateur disposant du droit `edit-admin`. Ouvrez ensuite le lien « Dendrila Privacy — administration » en bas de page ou l'adresse suivante (adaptez le nom de domaine, le sous-dossier éventuel et le thème) :
 
-4. Remplacer les intégrations facultatives existantes par des blocs inertes placés dans les modèles. Ne laisser aucune version active parallèle, aucun préchargement, pixel ou appel dynamique autonome. Exemple pour une carte :
+~~~text
+https://mon-site.fr/theme/default/dendrila-privacy/translucide/admin.php
+~~~
+
+Cliquez sur **Lancer l'audit**. Le rapport examine les intégrations natives, les contenus, menus, zones globales et fichiers du thème. Il distingue navigation au clic, chargement externe possible, paramètres de suivi et ressources différées. Il ne contacte aucun tiers et ne modifie aucun contenu.
+
+Si votre site utilise `ip_security` (restriction IP personnalisée), l'accès à cette administration est volontairement refusé dans cette alpha : utilisez l'audit local décrit plus bas. Sur un site statique, le lien d'administration n'est pas injecté dans les pages exportées ; utilisez l'adresse directe sur l'instance PHP connectée.
+
+### 6. Corriger les services signalés
+
+Par défaut, le mode `report` **ne bloque rien automatiquement**. Il permet de recenser les services sans perturber le site. Si l'audit signale des intégrations natives Google Analytics, Plausible, Matomo ou Facebook à neutraliser, configurez :
+
+~~~php
+'native_mode' => 'block',
+~~~
+
+dans le `config.php` **du module**. Cette option désactive leur intégration native dans le rendu public, sans réécrire la configuration du CMS ni les connexions sociales côté serveur. Vérifiez le fonctionnement des services que vous souhaitez conserver, notamment Facebook. Pour réintroduire un service soumis à consentement, configurez-le dans Dendrila et installez un template inerte. Le module ne transforme pas automatiquement les liens ou cartes existants.
+
+**Exemple complet pour une carte facultative.** Dans le `config.php` du module, déclarez la finalité et le service (adaptez les informations à la carte réellement utilisée) :
+
+~~~php
+<?php
+return [
+    'site' => 'mon-site',
+    'version' => '1',
+    'native_mode' => 'block',
+    'categories' => [
+        ['id' => 'media', 'label' => 'Contenus externes',
+         'description' => 'Afficher les cartes hébergées par des tiers.'],
+    ],
+    'services' => [
+        ['id' => 'carte', 'category' => 'media',
+         'name' => 'OpenStreetMap',
+         'description' => 'Affichage de la carte et transmission de données de navigation au fournisseur.',
+         'policy' => 'https://osmfoundation.org/wiki/Privacy_Policy'],
+    ],
+];
+~~~
+
+Dans le modèle de thème de confiance contenant la carte, remplacez l'iframe active par :
 
 ~~~html
 <p>Cette carte est hébergée par un service externe.
@@ -38,9 +120,24 @@ Par défaut, `native_mode = report` signale Google Analytics, Plausible, Matomo 
 </template>
 ~~~
 
-Déclarer le service `carte` et sa finalité dans la configuration, uniquement si un consentement est nécessaire selon les traitements effectivement réalisés. Pour Leaflet ou autre bibliothèque de cartes, placer également l'initialisation et les appels vers les tuiles externes dans un bloc inerte. Une carte entièrement locale peut rester hors consentement si aucun traceur soumis à consentement n'est utilisé. Un simple lien vers une carte n'est pas équivalent à une carte intégrée ; retirer les paramètres de suivi superflus et les attributs ping, expliquer à l'utilisateur le départ vers un service tiers si utile.
+L'identifiant `carte` doit correspondre exactement à celui du service. Ne laissez aucune version active parallèle, aucun préchargement, pixel ou appel dynamique autonome. Pour Leaflet ou une autre bibliothèque, placez aussi l'initialisation et les appels vers les tuiles dans un bloc inerte. Ne déclarez que les services réellement utilisés et soumis à consentement au regard de leurs traitements. Une carte locale sans traceur facultatif n'a pas besoin d'un bandeau ; un simple lien vers une carte doit être distingué d'une carte chargée dans la page. Retirez les paramètres de suivi superflus et les attributs ping.
 
-**YouTube natif de Translucide :** son gestionnaire de clic remplace le bouton vidéo par une iframe. Pour les intégrations soumises à consentement, remplacer la structure et le déclencheur du thème par le bloc `template` ci-dessus et un bouton de gestion ; ne pas laisser le gestionnaire natif lancer directement le tiers. La structure native utilise notamment `data-video` et peut charger une vignette distante ; elle est signalée par l’audit.
+**YouTube natif de Translucide :** son gestionnaire de clic remplace le bouton vidéo par une iframe. Pour les intégrations soumises à consentement, remplacez la structure et le déclencheur du thème par le bloc `template` et un bouton de gestion ; ne laissez pas le gestionnaire natif lancer directement le tiers. La structure native utilise notamment `data-video` et peut charger une vignette distante ; elle est signalée par l'audit.
+
+### 7. Vérifier avant publication
+
+1. Si aucun service facultatif n'est déclaré, ne vous attendez pas à voir un bandeau ; l'administration reste utilisable.
+2. Videz le cache du site et ouvrez une fenêtre de navigation privée. Si des services sont déclarés, les choix doivent apparaître et aucune ressource placée en template inerte ne doit être chargée avant consentement.
+3. Dans les outils développeur du navigateur (Réseau et Stockage), vérifiez les requêtes et traceurs. Cliquez sur **Tout refuser**, rechargez et contrôlez que le refus est mémorisé.
+4. Cliquez sur **Gérer mes choix de confidentialité**, autorisez une finalité, vérifiez que seules ses ressources se chargent.
+5. Retirez votre consentement : vérifiez la disparition des ressources et des cookies/stockages de première partie explicitement déclarés.
+6. Sur un site statique, régénérez **toutes** les pages après installation, modification ou désinstallation et contrôlez le HTML généré, les ressources et les chemins sur chaque type de page. Ne mettez pas l'administration en cache.
+
+### Mise à jour et désinstallation
+
+- **Mise à jour :** sauvegardez et conservez votre `dendrila-privacy/config.php`. Remplacez les autres fichiers par le nouveau `module/`. Ne modifiez pas les fichiers minimisés ; adaptez le thème et la configuration propres au site. Incrémentez la version de configuration uniquement lorsque les services/finalités changent en sorte que les visiteurs puissent choisir à nouveau.
+- **Désinstallation :** retirez la ligne `require_once` ajoutée au `config.php` principal, puis retirez le dossier `dendrila-privacy/`. Remplacez les templates et boutons Dendrila par des alternatives sûres (par exemple une carte locale ou un simple lien), sans réactiver par inadvertance les traceurs natifs. Vérifiez ces derniers et régénérez l'export statique le cas échéant.
+- **Dépannage :** en cas de page blanche ou d'erreur PHP, retirez temporairement la ligne d'inclusion, vérifiez l'arborescence et les logs PHP. En cas de 403 sur l'administration, vérifiez le compte actif, le droit `edit-admin`, la session et l'absence de restriction IP personnalisée. Si les choix n'apparaissent pas malgré des services déclarés, vérifiez leurs identifiants, les catégories, la politique CSP et le chargement de `privacy.js`.
 
 ## Audit local
 

@@ -1,9 +1,9 @@
 name: Validation
 on:
   push:
-    paths: ['module/**', 'src/**', 'package.json', 'package-lock.json', 'tools/**', 'tests/**', 'examples/**', '.github/workflows/validate.yml']
+    paths: ['README.md', 'module/**', 'src/**', 'package.json', 'package-lock.json', 'tools/**', 'tests/**', 'examples/**', '.github/workflows/validate.yml']
   pull_request:
-    paths: ['module/**', 'src/**', 'package.json', 'package-lock.json', 'tools/**', 'tests/**', 'examples/**', '.github/workflows/validate.yml']
+    paths: ['README.md', 'module/**', 'src/**', 'package.json', 'package-lock.json', 'tools/**', 'tests/**', 'examples/**', '.github/workflows/validate.yml']
   workflow_dispatch:
 permissions:
   contents: read
