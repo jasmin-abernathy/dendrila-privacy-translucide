@@ -73,7 +73,7 @@ Connectez-vous normalement à Translucide via le bouton d'édition du site, avec
 https://mon-site.fr/theme/default/dendrila-privacy/translucide/admin.php
 ~~~
 
-Cliquez sur **Lancer l'audit**. Le rapport examine les intégrations natives, les contenus, menus, zones globales et fichiers du thème. Il distingue navigation au clic, chargement externe possible, paramètres de suivi et ressources différées. Il ne contacte aucun tiers et ne modifie aucun contenu.
+Cliquez sur **Lancer l'audit**. Le message « Analyse en cours, veuillez patienter… » apparaît ; laissez la page ouverte jusqu'au rapport « Analyse terminée » ou au message d'échec. Pas d'e-mail ni de suivi de progression réseau. Le rapport examine les intégrations natives, les contenus, menus, zones globales et fichiers du thème. Il distingue navigation au clic, chargement externe possible, paramètres de suivi et ressources différées. Il ne contacte aucun tiers et ne modifie aucun contenu.
 
 Si votre site utilise `ip_security` (restriction IP personnalisée), l'accès à cette administration est volontairement refusé dans cette alpha : utilisez l'audit local décrit plus bas. Sur un site statique, le lien d'administration n'est pas injecté dans les pages exportées ; utilisez l'adresse directe sur l'instance PHP connectée.
 

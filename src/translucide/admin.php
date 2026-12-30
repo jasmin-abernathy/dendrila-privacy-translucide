@@ -24,7 +24,7 @@ require_once $dp_root . '/api/db.php';
 require_once __DIR__ . '/audit.php';
 header('Cache-Control: private, no-store, max-age=0');
 header('X-Robots-Tag: noindex, nofollow');
-header("Content-Security-Policy: default-src 'none'; style-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+header("Content-Security-Policy: default-src 'none'; style-src 'self'; script-src 'sha256-Ip+jy9Nai4m3sb9chH/5Qsi28sUyfH/pB7iTCTlEihE='; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 if (!dp_t_is_admin()) {
@@ -62,9 +62,10 @@ $home = $home === '//' ? '/' : $home;
 <section class="panel">
 <h2>Liens, cartes et traceurs</h2>
 <p>Analyse locale des contenus, menus, zones globales et fichiers du thème. Aucun site tiers n’est contacté.</p>
-<form method="get"><button name="scan" value="1" type="submit">Lancer l’audit</button></form>
-<?php if ($error): ?><p role="alert" class="attention">L’audit n’a pas abouti. Vérifiez la connexion à la base de données.</p><?php elseif ($report !== null): ?>
-<h3><?= count($report['findings']) ?> résultat(s)</h3>
+<form id="audit-form" method="get"><input type="hidden" name="scan" value="1"><button type="submit">Lancer l’audit</button> <output id="audit-status" role="status"></output></form>
+<script>const f=document.getElementById("audit-form"),b=f.querySelector("button"),s=document.getElementById("audit-status");f.addEventListener("submit",()=>{s.textContent="Analyse en cours, veuillez patienter…";b.disabled=true});addEventListener("pageshow",()=>{s.textContent="";b.disabled=false});</script>
+<?php if ($error): ?><p role="alert" class="attention">Échec de l’analyse. Vérifiez la connexion à la base de données.</p><?php elseif ($report !== null): ?>
+<h3>Analyse terminée — <?= count($report['findings']) ?> résultat(s)</h3>
 <?php if ($report['truncated']): ?><p class="attention">Analyse partielle : limite de volume atteinte. Utilisez aussi l’audit local complet.</p><?php endif; ?>
 <?php if (!$report['findings']): ?><p>Aucune référence n’a été repérée dans les éléments analysés. Cela ne garantit pas l’absence de traceurs.</p><?php else: ?>
 <div class="results"><?php foreach ($report['findings'] as $finding): ?>

@@ -124,6 +124,7 @@ echo 'fixture session';
             get(admin, "/fixture-session.php?id=1")
             status, headers, report = get(admin, ADMIN + "?scan=1")
             assert status == 200, report[:1000]
+            assert "Analyse terminée —" in report
             for label in ("Google Analytics","Plausible","Matomo","Facebook","Google Maps","OpenStreetMap","Navigation au clic","Chargement externe possible","utm_source","Bitly"):
                 assert label in report, label
             assert "DO_NOT_OUTPUT" not in report and "no-store" in headers["Cache-Control"]
@@ -145,13 +146,38 @@ echo 'fixture session';
                     page.locator('iframe[title="Local map"]').wait_for()
                     page.wait_for_function("document.querySelector('iframe[title=\"Local map\"]')?.contentDocument?.body?.textContent?.includes('Local map')")
                     page.goto(url + "/fixture-session.php?id=1")
-                    page.goto(url + ADMIN + "?scan=1")
+                    page.goto(url + ADMIN)
                     assert page.get_by_role("heading",name="Dendrila Privacy").is_visible()
+                    assert page.locator("#audit-status").inner_text() == ""
+                    # Intercept the first submit only for the test: inspect the waiting state
+                    # synchronously before a real navigation replaces the document.
+                    waiting = page.evaluate("""() => {
+                        const f=document.getElementById('audit-form');
+                        f.addEventListener('submit',e=>e.preventDefault(),{once:true});
+                        f.requestSubmit();
+                        return {text:document.getElementById('audit-status').textContent,
+                                disabled:f.querySelector('button').disabled,
+                                scan:new FormData(f).get('scan')};
+                    }""")
+                    assert waiting == {"text":"Analyse en cours, veuillez patienter…","disabled":True,"scan":"1"}, waiting
+                    page.reload()
+                    page.get_by_role("button", name="Lancer l’audit").click()
+                    assert page.get_by_role("heading",name=re.compile("Analyse terminée")).is_visible()
                     assert page.get_by_role("link",name="Soutenir le développeur").get_attribute("href") == "https://app.lepotager.org/soutenir/"
                     assert page.get_by_role("button",name="Lancer l’audit").bounding_box()["height"] >= 44
                     assert page.locator("body").evaluate("(e)=>e.scrollWidth<=innerWidth"), page.locator("body").evaluate("(e)=>({width:e.scrollWidth, viewport:innerWidth, overflow:[...e.querySelectorAll(\"*\")].filter(n=>n.getBoundingClientRect().right>innerWidth).map(n=>n.tagName).slice(0,20)})")
                     page.close()
                 browser.close()
+            # Fail a scan without affecting the fixture session table; restore immediately.
+            with sqlite3.connect(root / "fixture.sqlite") as db:
+                db.execute("ALTER TABLE content RENAME TO content_disabled")
+            try:
+                status, _, failed = get(admin, ADMIN + "?scan=1")
+                assert status == 200 and 'role="alert"' in failed and 'Échec de l’analyse' in failed
+                assert "Analyse terminée —" not in failed
+            finally:
+                with sqlite3.connect(root / "fixture.sqlite") as db:
+                    db.execute("ALTER TABLE content_disabled RENAME TO content")
             expired = client()
             get(expired, "/fixture-session.php?id=1&expired=1")
             assert get(expired, ADMIN)[0] == 403
