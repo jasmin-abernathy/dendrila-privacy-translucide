@@ -80,4 +80,5 @@ $home = $home === '//' ? '/' : $home;
 <ul><li>Session PHP et authentification (selon utilisation).</li><li>Langue, contraste renforcé et préférences de l’interface.</li><li>Préférences de confidentialité du module, si activé.</li></ul>
 <p>Vérifiez les durées, finalités et conditions d’exemption. L’audit ne constitue pas une certification RGPD.</p>
 </section>
+<footer class="note"><a href="https://app.lepotager.org/soutenir/" rel="noreferrer">Soutenir le développeur</a></footer>
 </main></body></html>

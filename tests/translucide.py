@@ -114,6 +114,7 @@ echo 'fixture session';
             assert headers.get("X-DP-Fixture-Hook") == "yes"
             assert body.count("data-dp-root") == 1 and "administration</a>" not in body
             assert not any(n in body for n in NATIVE)
+            assert "app.lepotager.org/soutenir/" not in body
             assert get(anon, ADMIN + "?scan=1")[0] == 403
             assert get(anon, ADMIN, {"Cookie":"auth=edit-admin"})[0] == 403
             editor = client()
@@ -126,6 +127,7 @@ echo 'fixture session';
             for label in ("Google Analytics","Plausible","Matomo","Facebook","Google Maps","OpenStreetMap","Navigation au clic","Chargement externe possible","utm_source","Bitly"):
                 assert label in report, label
             assert "DO_NOT_OUTPUT" not in report and "no-store" in headers["Cache-Control"]
+            assert 'href="https://app.lepotager.org/soutenir/" rel="noreferrer"' in report
             assert "administration</a>" in get(admin, "/")[2]
             # Real browser on the actual CMS. No request may leave the test server.
             from playwright.sync_api import sync_playwright
@@ -145,6 +147,7 @@ echo 'fixture session';
                     page.goto(url + "/fixture-session.php?id=1")
                     page.goto(url + ADMIN + "?scan=1")
                     assert page.get_by_role("heading",name="Dendrila Privacy").is_visible()
+                    assert page.get_by_role("link",name="Soutenir le développeur").get_attribute("href") == "https://app.lepotager.org/soutenir/"
                     assert page.get_by_role("button",name="Lancer l’audit").bounding_box()["height"] >= 44
                     assert page.locator("body").evaluate("(e)=>e.scrollWidth<=innerWidth"), page.locator("body").evaluate("(e)=>({width:e.scrollWidth, viewport:innerWidth, overflow:[...e.querySelectorAll(\"*\")].filter(n=>n.getBoundingClientRect().right>innerWidth).map(n=>n.tagName).slice(0,20)})")
                     page.close()
