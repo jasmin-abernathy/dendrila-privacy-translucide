@@ -62,10 +62,10 @@ require __DIR__.'/theme/default/dendrila-privacy/translucide/bootstrap.php';
 ini_set('display_errors','0');
 """)
         (root / "theme/default/fixture-hook.php").write_text('<?php header("X-DP-Fixture-Hook: yes");')
-        config = """<?php return ['site'=>'fixture','version'=>'1','native_mode'=>'%s',
+        config = """<?php return ['site'=>'fixture','version'=>'1','native_mode'=>isset($_GET['fixture_report'])?'report':'block',
         'categories'=>[['id'=>'media','label'=>'Cartes','description'=>'Cartes externes']],
         'services'=>[['id'=>'carte','category'=>'media','name'=>'Carte','description'=>'Carte de test']]];"""
-        (module / "config.php").write_text(config % "block")
+        (module / "config.php").write_text(config)
         (root / "fixture-map.html").write_text("<p>Local map</p>")
         # Invoke the actual upstream token generator, only in the temporary fixture.
         (root / "fixture-session.php").write_text("""<?php
@@ -155,9 +155,8 @@ echo 'fixture session';
             with sqlite3.connect(root / "fixture.sqlite") as db:
                 db.execute("UPDATE user SET auth='edit-page' WHERE id=1")
             assert get(admin, ADMIN)[0] == 403
-            (module / "config.php").write_text(config % "report")
-            report_body = get(anon, "/")[2]
-            assert all(n in report_body for n in NATIVE)
+            report_body = get(anon, "/?fixture_report=1")[2]
+            assert all(n in report_body for n in NATIVE), {n: n in report_body for n in NATIVE}
             print("Translucide actual source: native hook, real session authorization, SQLite audit, report/block OK")
         except Exception:
             print(log.read_text()[-9000:])
