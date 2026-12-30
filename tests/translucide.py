@@ -38,6 +38,7 @@ def main():
             port = sock.getsockname()[1]
         url = f"http://127.0.0.1:{port}"
         (root / "config.php").write_text("""<?php
+$_SERVER['SERVER_ADDR'] = $_SERVER['SERVER_ADDR'] ?? '127.0.0.1';
 require __DIR__.'/api/config.init.php';
 $GLOBALS['theme']='default';
 $GLOBALS['scheme']='http://';
@@ -145,7 +146,7 @@ echo 'fixture session';
                     page.goto(url + ADMIN + "?scan=1")
                     assert page.get_by_role("heading",name="Dendrila Privacy").is_visible()
                     assert page.get_by_role("button",name="Lancer l’audit").bounding_box()["height"] >= 44
-                    assert page.locator("body").evaluate("(e)=>e.scrollWidth<=innerWidth")
+                    assert page.locator("body").evaluate("(e)=>e.scrollWidth<=innerWidth"), page.locator("body").evaluate("(e)=>({width:e.scrollWidth, viewport:innerWidth, overflow:[...e.querySelectorAll(\"*\")].filter(n=>n.getBoundingClientRect().right>innerWidth).map(n=>n.tagName).slice(0,20)})")
                     page.close()
                 browser.close()
             expired = client()

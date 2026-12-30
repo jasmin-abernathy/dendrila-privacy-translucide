@@ -57,8 +57,14 @@ function dp_t_scan_value($value, string $location, string $own, int $depth = 0):
     if ($depth > 15) { return []; }
     if (is_array($value)) {
         $out = [];
-        foreach ($value as $v) {
-            $out = array_merge($out, dp_t_scan_value($v, $location, $own, $depth+1));
+        foreach ($value as $key=>$v) {
+            // Menus and native theme fields store plain URL strings, not necessarily HTML.
+            if (is_string($v) && strpos($v, '<') === false && is_string($key) &&
+                preg_match('/^(href|link|url|lien)([-_].*)?$/i', $key)) {
+                $out = array_merge($out, dp_t_find_urls($v, $location, 'lien', $own));
+            } else {
+                $out = array_merge($out, dp_t_scan_value($v, $location, $own, $depth+1));
+            }
         }
         return $out;
     }

@@ -7,8 +7,13 @@ if (!is_file($dp_root . '/config.php')) {
     exit;
 }
 chdir($dp_root);
-require_once $dp_root . '/config.php';
-ini_set('display_errors', '0');
+ob_start();
+try {
+    require_once $dp_root . '/config.php';
+} finally {
+    ob_end_clean();
+    ini_set('display_errors', '0');
+}
 require_once $dp_root . '/api/function.php';
 // Do not invoke the installer if this is not an installed instance.
 if (empty($GLOBALS['db_sqlite']) && empty($GLOBALS['db_server'])) {
