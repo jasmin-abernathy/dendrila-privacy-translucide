@@ -1,0 +1,12 @@
+{
+  "name": "dendrila-privacy-translucide-build",
+  "private": true,
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "check:build": "node tools/build.mjs --check"
+  },
+  "devDependencies": {
+    "clean-css": "5.3.3",
+    "terser": "5.44.1"
+  }
+}

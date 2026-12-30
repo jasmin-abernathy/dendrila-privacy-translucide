@@ -7,3 +7,5 @@ brouillon-confidentialite.md
 module/config.php
 audit-reseau.json
 .venv/
+
+node_modules/

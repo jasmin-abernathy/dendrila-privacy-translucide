@@ -1,6 +1,6 @@
 # Dendrila Privacy pour Translucide
 
-Version 0.2.0 — alpha indépendante de Le Potager du Web, compatible par conception avec les thèmes PHP et sites statiques. Ce n'est pas une extension officielle du collectif Translucide. Aucun fichier du cœur du CMS n'est modifié. GPL-2.0-or-later.
+Version 0.2.1 — alpha indépendante de Le Potager du Web, compatible par conception avec les thèmes PHP et sites statiques. Ce n'est pas une extension officielle du collectif Translucide. Aucun fichier du cœur du CMS n'est modifié. GPL-2.0-or-later.
 
 ## Principe : supprimer avant de demander
 
@@ -87,6 +87,18 @@ Compléter les champs manquants et vérifier les informations avant publication 
 - La recette automatisée utilise le code Translucide fourni (commit 98ca035af8b8067b674c059e04b5f24a2809876f), une base SQLite factice et le thème par défaut. Une recette sur une copie de chaque thème réel, les réglages spécifiques de l’hébergement et les requêtes réseau restent requises avant production. L’audit d’administration se limite à 1 000 lignes par table, 200 fichiers et 5 000 résultats ; il peut manquer des références construites dynamiquement ou hors de ces zones.
 
 Sources : [CNIL — cookies et traceurs](https://www.cnil.fr/fr/cookies-et-autres-traceurs/regles/cookies/comment-mettre-mon-site-web-en-conformite), [mesure d'audience](https://www.cnil.fr/fr/cookies-solutions-pour-les-outils-de-mesure-daudience), [Translucide](https://framagit.org/translucide/Translucide), [charte de contribution (sans IA)](https://framagit.org/translucide/Translucide/-/blob/master/contributing.md), [Dendrila Privacy WordPress](https://github.com/jasmin-abernathy/dendrila-privacy).
+
+## Construction légère
+
+`src/` contient les sources lisibles ; `module/` contient exclusivement les fichiers installables, minimisés sans dépendance d’exécution. Les outils de construction, tests et archive du CMS ne font pas partie du module distribué. Les scripts et styles du site restent indépendants des outils d’administration : ceux-ci ne sont chargés qu’à l’ouverture du rapport.
+
+~~~sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm run build
+npm run check:build
+~~~
+
+PHP CLI est nécessaire pour construire le module, mais le visiteur ne télécharge que le JS/CSS de consentement et la configuration utile. Le fichier `config.example.php` demeure lisible pour faciliter la configuration. Les tests de navigateur et d’intégration s’appliquent aux fichiers minimisés.
 
 ## Tests
 

@@ -1,54 +1,8 @@
 <?php
-/** Administration indépendante, protégée par la session et les droits Translucide. */
-ini_set('display_errors', '0');
-$dp_root = dirname(__DIR__, 4);
-if (!is_file($dp_root . '/config.php')) {
-    http_response_code(404);
-    exit;
-}
-chdir($dp_root);
-ob_start();
-try {
-    require_once $dp_root . '/config.php';
-} finally {
-    ob_end_clean();
-    ini_set('display_errors', '0');
-}
-require_once $dp_root . '/api/function.php';
-// Do not invoke the installer if this is not an installed instance.
-if (empty($GLOBALS['db_sqlite']) && empty($GLOBALS['db_server'])) {
-    http_response_code(404);
-    exit;
-}
-require_once $dp_root . '/api/db.php';
-require_once __DIR__ . '/audit.php';
-header('Cache-Control: private, no-store, max-age=0');
-header('X-Robots-Tag: noindex, nofollow');
-header("Content-Security-Policy: default-src 'none'; style-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
-header('X-Content-Type-Options: nosniff');
-header('Referrer-Policy: no-referrer');
-if (!dp_t_is_admin()) {
-    http_response_code(403);
-    echo 'Accès réservé à un administrateur Translucide authentifié.';
-    exit;
-}
-$cfg = dp_t_config();
-$native = dp_t_native();
-$mode = ($cfg['native_mode'] ?? 'report') === 'block' ? 'block' : 'report';
-$report = null;
-$error = false;
-if (($_GET['scan'] ?? '') === '1') {
-    try { $report = dp_t_scan_database(); }
-    catch (Throwable $e) { $error = true; }
-}
-$assets = dp_t_assets();
-$e = 'dp_t_escape';
-$home = '/' . trim((string)($GLOBALS['path'] ?? ''), '/') . '/';
-$home = $home === '//' ? '/' : $home;
-?>
+ ini_set('display_errors', '0'); $dp_root = dirname(__DIR__, 4); if (!is_file($dp_root . '/config.php')) { http_response_code(404); exit; } chdir($dp_root); ob_start(); try { require_once $dp_root . '/config.php'; } finally { ob_end_clean(); ini_set('display_errors', '0'); } require_once $dp_root . '/api/function.php'; if (empty($GLOBALS['db_sqlite']) && empty($GLOBALS['db_server'])) { http_response_code(404); exit; } require_once $dp_root . '/api/db.php'; require_once __DIR__ . '/audit.php'; header('Cache-Control: private, no-store, max-age=0'); header('X-Robots-Tag: noindex, nofollow'); header("Content-Security-Policy: default-src 'none'; style-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"); header('X-Content-Type-Options: nosniff'); header('Referrer-Policy: no-referrer'); if (!dp_t_is_admin()) { http_response_code(403); echo 'Accès réservé à un administrateur Translucide authentifié.'; exit; } $cfg = dp_t_config(); $native = dp_t_native(); $mode = ($cfg['native_mode'] ?? 'report') === 'block' ? 'block' : 'report'; $report = null; $error = false; if (($_GET['scan'] ?? '') === '1') { try { $report = dp_t_scan_database(); } catch (Throwable $e) { $error = true; } } $assets = dp_t_assets(); $e = 'dp_t_escape'; $home = '/' . trim((string)($GLOBALS['path'] ?? ''), '/') . '/'; $home = $home === '//' ? '/' : $home; ?>
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dendrila Privacy — administration</title><link rel="stylesheet" href="<?= $e($assets) ?>/translucide/admin.css?v=0.2.0">
+<title>Dendrila Privacy — administration</title><link rel="stylesheet" href="<?= $e($assets) ?>/translucide/admin.css?v=0.2.1">
 </head><body>
 <header><div class="wrap"><a class="back" href="<?= $e($home) ?>">← Retour au site</a><h1>Dendrila Privacy</h1><p>Audit de confidentialité</p></div></header>
 <main class="wrap">
