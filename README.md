@@ -1,6 +1,6 @@
 # Dendrila Privacy pour Translucide
 
-Version 0.1.0 — alpha indépendante de Le Potager du Web, compatible par conception avec les thèmes PHP et sites statiques. Ce n'est pas une extension officielle du collectif Translucide. Aucun fichier du cœur du CMS n'est modifié. GPL-2.0-or-later.
+Version 0.1.1 — alpha indépendante de Le Potager du Web, compatible par conception avec les thèmes PHP et sites statiques. Ce n'est pas une extension officielle du collectif Translucide. Aucun fichier du cœur du CMS n'est modifié. GPL-2.0-or-later.
 
 ## Principe : supprimer avant de demander
 

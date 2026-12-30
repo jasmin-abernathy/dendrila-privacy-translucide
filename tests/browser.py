@@ -34,7 +34,7 @@ with sync_playwright() as p:
         page.get_by_role("button",name="Gérer mes choix de confidentialité").click()
         page.get_by_role("checkbox").nth(0).check()
         page.get_by_role("button",name="Enregistrer mes choix").click()
-        page.wait_for_function("window.dendrilaMediaLoaded === true")
+        page.wait_for_function("window.dendrilaMediaLoaded === true && window.dendrilaMapInitialized === true")
         assert not page.evaluate("!!window.dendrilaStatsLoaded")
         page.get_by_role("button",name="Gérer mes choix de confidentialité").click()
         page.get_by_role("button",name="Tout accepter").click()

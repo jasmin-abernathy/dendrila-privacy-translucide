@@ -58,17 +58,33 @@
       const nodes = [...copy.childNodes];
       t.after(copy);
       inserted.set(t, nodes);
-      scripts.forEach((old, i) => {
-        const script = document.createElement('script');
-        for (const attr of old.attributes) script.setAttribute(attr.name, attr.value);
-        if (!old.hasAttribute('async') && !old.hasAttribute('type')) script.async = false;
-        script.textContent = old.textContent;
-        markers[i].replaceWith(script);
-        // Keep top-level scripts removable as well.
-        const ix = nodes.indexOf(markers[i]);
-        if (ix !== -1) nodes[ix] = script;
-      });
-      t.dispatchEvent(new CustomEvent('dendrila:activated', {bubbles:true, detail:{service:s.id}}));
+      // Preserve dependency order (e.g. Leaflet library before a map initializer).
+      // A revoked service must never start another queued script.
+      (async () => {
+        for (let i = 0; i < scripts.length; i++) {
+          const old = scripts[i], marker = markers[i];
+          if (!choices[s.category] || gpc || !marker.isConnected) return;
+          const script = document.createElement('script');
+          for (const attr of old.attributes) script.setAttribute(attr.name, attr.value);
+          script.async = false;
+          script.textContent = old.textContent;
+          const mustWait = !!old.getAttribute('src') || old.type === 'module';
+          const ready = mustWait ? new Promise(resolve => {
+            script.addEventListener('load', () => resolve(true), {once:true});
+            script.addEventListener('error', () => resolve(false), {once:true});
+          }) : Promise.resolve(true);
+          marker.replaceWith(script);
+          // Keep top-level scripts removable as well.
+          const ix = nodes.indexOf(marker);
+          if (ix !== -1) nodes[ix] = script;
+          if (!await ready) {
+            t.dispatchEvent(new CustomEvent('dendrila:service-error', {bubbles:true,detail:{service:s.id}}));
+            return;
+          }
+        }
+        if (choices[s.category] && !gpc)
+          t.dispatchEvent(new CustomEvent('dendrila:activated', {bubbles:true, detail:{service:s.id}}));
+      })();
     });
   }
   function cleanRevoked(next, previous) {
