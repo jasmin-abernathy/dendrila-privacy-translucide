@@ -27,7 +27,7 @@ function dp_t_legal_create(array $cfg, bool $sales): array
     if (!preg_match('/^[A-Za-z0-9_]+$/D', $users)) throw new RuntimeException('Droits indisponibles.');
     $rights = $db->query("SELECT auth FROM $users WHERE id=$uid AND state='active' LIMIT 1");
     $roles = $rights ? explode(',', (string)($rights->fetch_assoc()['auth'] ?? '')) : [];
-    if (!in_array('add-page', $roles, true) || !in_array('edit-page', $roles, true)) throw new RuntimeException('Droits de création insuffisants.');
+    if (!in_array('add-page', $roles, true) || !in_array('edit-page', $roles, true)) throw new DomainException('Droits de création insuffisants.');
     $result = [];
     foreach (dp_t_legal_pages($cfg, $sales) as $slug=>[$title,$body]) {
         $row = $db->query("SELECT id FROM $table WHERE url='$slug' AND lang='fr' LIMIT 1");

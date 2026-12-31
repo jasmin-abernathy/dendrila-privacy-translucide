@@ -135,7 +135,7 @@ echo 'fixture session';
             def legal_post(token, sales=False):
                 data = urllib.parse.urlencode({"legal_token":token,"create_legal":"1",**({"sales":"1"} if sales else {})}).encode()
                 try:
-                    with admin.open(urllib.request.Request(url+ADMIN,data=data)) as response:
+                    with admin.open(urllib.request.Request(url+ADMIN,data=data,headers={"User-Agent":"Privacy integration fixture"})) as response:
                         return response.status,response.read().decode()
                 except urllib.error.HTTPError as error:
                     return error.code,error.read().decode()

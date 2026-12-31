@@ -213,4 +213,4 @@ La recette navigateur utilise uniquement des services locaux factices, en six la
 
 ### Pages légales (France)
 
-Dans Dendrila Privacy → administration, cliquez sur **Créer les brouillons légaux**. Trois pages désactivées sont créées (mentions légales, confidentialité et cookies), et un modèle de CGV si vous cochez la vente en ligne. Les permaliens existants ne sont pas écrasés. Complétez les champs, vérifiez les obligations de votre activité et publiez depuis Translucide, puis ajoutez les liens au pied de page. Les modèles ne garantissent pas la conformité.
+Dans Dendrila Privacy → administration, cliquez sur **Créer les brouillons légaux**. Les droits Translucide de création et de modification de pages sont requis. Trois pages désactivées sont créées (mentions légales, confidentialité et cookies), et un modèle de CGV si vous cochez la vente en ligne. Les permaliens existants ne sont pas écrasés. Complétez les champs, vérifiez les obligations de votre activité et publiez depuis Translucide, puis ajoutez les liens au pied de page. Les modèles ne garantissent pas la conformité.

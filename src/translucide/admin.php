@@ -44,7 +44,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['create_legal'
         exit('Requête refusée.');
     }
     try { $legal = dp_t_legal_create($cfg, isset($_POST['sales'])); }
-    catch (Throwable $e) { $legalError = true; }
+    catch (DomainException $e) { $legalError = 'Droits Translucide de création et de modification de pages requis.'; }
+    catch (Throwable $e) { $legalError = 'Création interrompue. Vérifiez le thème, la langue et les pages existantes.'; }
 }
 
 $mode = ($cfg['native_mode'] ?? 'report') === 'block' ? 'block' : 'report';
@@ -93,7 +94,7 @@ $home = $home === '//' ? '/' : $home;
 <h2>Pages légales — site français</h2>
 <p>Créer les brouillons de mentions légales, de confidentialité et de cookies. Ils restent désactivés et ne remplacent jamais une page existante au même permalien. Vérifiez les obligations propres à votre activité, complétez les champs, puis publiez et ajoutez les liens au pied de page dans Translucide.</p>
 <form method="post"><input type="hidden" name="legal_token" value="<?= $e($_SESSION['dp_legal_token']) ?>"><p><label><input type="checkbox" name="sales" value="1"> Ajouter un brouillon de CGV (vente en ligne)</label></p><button name="create_legal" value="1">Créer les brouillons légaux</button></form>
-<?php if ($legalError): ?><p role="alert">Création interrompue. Vérifiez le thème, la langue et les pages existantes.</p><?php elseif ($legal !== null): ?><ul><?php foreach ($legal as $slug=>[$title,$message]): ?><li><a href="<?= $e($home.$slug) ?>"><?= $e($title) ?></a> : <?= $e($message) ?></li><?php endforeach; ?></ul><?php endif; ?>
+<?php if ($legalError): ?><p role="alert"><?= $e($legalError) ?></p><?php elseif ($legal !== null): ?><ul><?php foreach ($legal as $slug=>[$title,$message]): ?><li><a href="<?= $e($home.$slug) ?>"><?= $e($title) ?></a> : <?= $e($message) ?></li><?php endforeach; ?></ul><?php endif; ?>
 <p><a href="https://entreprendre.service-public.gouv.fr/vosdroits/F37351" rel="noreferrer">Obligations officielles</a> · <a href="https://www.cnil.fr/fr/rgpd-de-quoi-parle-t-on" rel="noreferrer">CNIL</a></p>
 </section>
 <section class="panel">
