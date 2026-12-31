@@ -1,6 +1,6 @@
 # Dendrila Privacy pour Translucide
 
-Version 0.2.3 — alpha indépendante de Le Potager du Web, compatible par conception avec les thèmes PHP et sites statiques. Ce n'est pas une extension officielle du collectif Translucide. Aucun fichier du cœur du CMS n'est modifié. GPL-2.0-or-later.
+Version 0.2.4 — alpha indépendante de Le Potager du Web, compatible par conception avec les thèmes PHP et sites statiques. Ce n'est pas une extension officielle du collectif Translucide. Aucun fichier du cœur du CMS n'est modifié. GPL-2.0-or-later.
 
 ## Principe : supprimer avant de demander
 
@@ -65,7 +65,7 @@ require_once __DIR__ . '/theme/default/dendrila-privacy/translucide/bootstrap.ph
 
 Si vous utilisez un autre thème, adaptez ce chemin. Sauvegardez le fichier et ouvrez votre site pour vous assurer qu'il répond normalement. Le module utilise le hook natif `after_get_tag` et conserve l'éventuel hook préexistant. Ne pas ajouter aussi l'ancien appel manuel au pied de page. Si vous migrez depuis 0.1.1, retirez cet appel.
 
-### 5. Effectuer un premier audit
+### 5. Créer la page de gestion privée et effectuer un premier audit
 
 Connectez-vous normalement à Translucide via le bouton d'édition du site, avec un compte administrateur disposant du droit `edit-admin`. Ouvrez ensuite le lien « Dendrila Privacy — administration » en bas de page ou l'adresse suivante (adaptez le nom de domaine, le sous-dossier éventuel et le thème) :
 
@@ -73,17 +73,15 @@ Connectez-vous normalement à Translucide via le bouton d'édition du site, avec
 https://mon-site.fr/theme/default/dendrila-privacy/translucide/admin.php
 ~~~
 
+Cliquez sur **Créer la page de paramétrage** (droits natifs `edit-admin`, `add-page`, `edit-page` requis). Le module crée une page Translucide désactivée au permalien `dendrila-privacy-parametres` et la protège par vérification de session et droits, même si elle est activée par erreur. N’ajoutez pas cette page au menu public. À chaque page du site, le lien Dendrila Privacy affiché au compte administrateur permet d’y revenir. Le lien direct ci-dessus reste utilisable comme accès de secours.
+
 Cliquez sur **Lancer l'audit**. Le message « Analyse en cours, veuillez patienter… » apparaît ; laissez la page ouverte jusqu'au rapport « Analyse terminée » ou au message d'échec. Pas d'e-mail ni de suivi de progression réseau. Le rapport examine les intégrations natives, les contenus, menus, zones globales et fichiers du thème. Il distingue navigation au clic, chargement externe possible, paramètres de suivi et ressources différées. Il ne contacte aucun tiers et ne modifie aucun contenu.
 
 Si votre site utilise `ip_security` (restriction IP personnalisée), l'accès à cette administration est volontairement refusé dans cette alpha : utilisez l'audit local décrit plus bas. Sur un site statique, le lien d'administration n'est pas injecté dans les pages exportées ; utilisez l'adresse directe sur l'instance PHP connectée.
 
 ### 6. Corriger les services signalés
 
-Par défaut, le mode `report` **ne bloque rien automatiquement**. Il permet de recenser les services sans perturber le site. Si l'audit signale des intégrations natives Google Analytics, Plausible, Matomo ou Facebook à neutraliser, configurez :
-
-~~~php
-'native_mode' => 'block',
-~~~
+Par défaut, le mode `report` **ne bloque rien automatiquement**. Il permet de recenser les services sans perturber le site. Si l'audit signale des intégrations natives Google Analytics, Plausible, Matomo ou Facebook à neutraliser, sélectionnez **Neutraliser les intégrations natives** dans la page privée et enregistrez. Ce choix enregistré prend le dessus sur `native_mode` du fichier de configuration.
 
 dans le `config.php` **du module**. Cette option désactive leur intégration native dans le rendu public, sans réécrire la configuration du CMS ni les connexions sociales côté serveur. Vérifiez le fonctionnement des services que vous souhaitez conserver, notamment Facebook. Pour réintroduire un service soumis à consentement, configurez-le dans Dendrila et installez un template inerte. Le module ne transforme pas automatiquement les liens ou cartes existants.
 
@@ -213,4 +211,13 @@ La recette navigateur utilise uniquement des services locaux factices, en six la
 
 ### Pages légales (France)
 
-Dans Dendrila Privacy → administration, cliquez sur **Créer les brouillons légaux**. Les droits Translucide de création et de modification de pages sont requis. Trois pages désactivées sont créées (mentions légales, confidentialité et cookies), et un modèle de CGV si vous cochez la vente en ligne. Les permaliens existants ne sont pas écrasés. Complétez les champs, vérifiez les obligations de votre activité et publiez depuis Translucide, puis ajoutez les liens au pied de page. Les modèles ne garantissent pas la conformité.
+1. Connectez-vous à Translucide, puis ouvrez le lien **Dendrila Privacy — administration** en bas de chaque page.
+2. Si nécessaire, cliquez sur **Créer la page de paramétrage**. Rejoignez cette page privée par le même lien à chaque visite.
+3. Renseignez les informations de l'éditeur, contact, hébergeur, responsable du traitement, traitements et traceurs. Les paramètres sont enregistrés en base dans une zone privée, jamais injectés dans le bandeau public. Cochez la vente en ligne pour les CGV.
+4. Cliquez sur **Enregistrer les paramètres** pour reprendre plus tard, ou **Enregistrer et créer les brouillons légaux** pour créer trois pages désactivées (mentions légales, confidentialité et cookies) et les CGV facultatives. Les champs renseignés sont repris dans les brouillons.
+5. Les permaliens existants sont conservés par défaut. Cocher « Remplacer aussi le contenu des brouillons Dendrila encore désactivés » remplace le contenu des brouillons identifiés par leur marqueur ; ne cochez pas cette option si vous les avez personnalisés. Les pages actives ne sont jamais modifiées.
+6. Ouvrez les liens des brouillons, complétez et vérifiez les obligations propres à votre activité, publiez depuis Translucide, puis ajoutez leurs liens au pied de page. Les modèles ne garantissent pas la conformité.
+
+Les contenus visuels différés (cartes, images, vidéos et autres médias dans un `template[data-dp-service]`) affichent un cadre avec un bouton d’autorisation ou de retrait pour leur finalité. Le cadre décrit les services de la finalité et donne accès à leur politique lorsqu’elle est renseignée. Les scripts seuls n’affichent pas de cadre. Le choix est enregistré comme dans le formulaire global, sans autoriser d’autres finalités ; le signal GPC reste prioritaire.
+
+La page de gestion ne contient pas les données juridiques dans son contenu éditorial : elles sont conservées dans les métadonnées privées du module. La configuration technique des catégories/services et les intégrations différées restent déclarées dans le fichier de configuration et les modèles selon les instructions ci-dessus. Sur un site statique, utilisez l'administration PHP de l'instance d'origine ; ne publiez ni ne générez statiquement la page de gestion. En cas de mise à jour, remplacez les fichiers du module sans écraser `config.php`, puis créez la page privée depuis l'administration existante.

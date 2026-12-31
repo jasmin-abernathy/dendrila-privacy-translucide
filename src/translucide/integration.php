@@ -10,10 +10,46 @@ function dp_t_config(): array
 {
     $file = dirname(__DIR__) . '/config.php';
     if (!is_file($file)) {
-        return ['site'=>'mon-site', 'version'=>'1', 'categories'=>[], 'services'=>[], 'native_mode'=>'report'];
-    }
-    $cfg = require $file;
-    return is_array($cfg) ? $cfg : [];
+        $cfg = ['site'=>'mon-site', 'version'=>'1', 'categories'=>[], 'services'=>[], 'native_mode'=>'report'];
+    } else $cfg = require $file;
+    $cfg = is_array($cfg) ? $cfg : [];
+    $mode = dp_t_setting_value('native_mode');
+    if (in_array($mode, ['report','block'],true)) $cfg['native_mode'] = $mode;
+    return $cfg;
+}
+
+function dp_t_setting_value(string $key): string
+{
+    $table = (string)($GLOBALS['table_meta'] ?? '');
+    if (empty($GLOBALS['connect']) || !preg_match('/^[A-Za-z0-9_]+$/D',$table) || !in_array($key,['settings','native_mode'],true)) return '';
+    $q = $GLOBALS['connect']->query("SELECT val FROM $table WHERE id=0 AND type='dp-private' AND cle='$key' LIMIT 1");
+    $row = $q ? $q->fetch_assoc() : null;
+    return (string)($row['val'] ?? '');
+}
+
+function dp_t_settings_read(): array
+{
+    $value = json_decode(dp_t_setting_value('settings'), true);
+    return is_array($value) ? $value : [];
+}
+
+function dp_t_is_settings_page($row): bool
+{
+    $v = json_decode((string)($row['content'] ?? ''), true);
+    return ($v['dp_private_settings'] ?? false) === true;
+}
+
+function dp_t_settings_url(): string
+{
+    return rtrim('/'.trim((string)($GLOBALS['path'] ?? ''),'/'),'/').'/dendrila-privacy-parametres';
+}
+
+function dp_t_has_settings_page(): bool
+{
+    $table = (string)($GLOBALS['table_content'] ?? '');
+    if (!preg_match('/^[A-Za-z0-9_]+$/D',$table)) return false;
+    $q = $GLOBALS['connect']->query("SELECT content FROM $table WHERE url='dendrila-privacy-parametres' AND lang='fr' LIMIT 1");
+    return $q && dp_t_is_settings_page($q->fetch_assoc());
 }
 
 function dp_t_assets(): string
