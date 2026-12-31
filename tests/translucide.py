@@ -196,7 +196,7 @@ echo 'fixture session';
                     page.locator('iframe[title="Local map"]').wait_for()
                     page.wait_for_function("document.querySelector('iframe[title=\"Local map\"]')?.contentDocument?.body?.textContent?.includes('Local map')")
                     page.goto(url + "/fixture-session.php?id=1")
-                    page.goto(url + ADMIN)
+                    page.goto(url + settings_url)
                     assert page.get_by_role("heading",name="Dendrila Privacy").is_visible()
                     assert page.locator("#audit-status").inner_text() == ""
                     # Intercept the first submit only for the test: inspect the waiting state
@@ -212,7 +212,7 @@ echo 'fixture session';
                     assert waiting == {"text":"Analyse en cours, veuillez patienter…","disabled":True,"scan":"1"}, waiting
                     page.reload()
                     page.get_by_role("button", name="Lancer l’audit").click()
-                    assert page.get_by_role("heading",name=re.compile("Analyse terminée")).is_visible()
+                    page.get_by_role("heading",name=re.compile("Analyse terminée")).wait_for(state="visible",timeout=10000)
                     assert page.get_by_role("link",name="Soutenir le développeur").get_attribute("href") == "https://app.lepotager.org/soutenir/"
                     assert page.get_by_role("button",name="Lancer l’audit").bounding_box()["height"] >= 44
                     assert page.locator("body").evaluate("(e)=>e.scrollWidth<=innerWidth"), page.locator("body").evaluate("(e)=>({width:e.scrollWidth, viewport:innerWidth, overflow:[...e.querySelectorAll(\"*\")].filter(n=>n.getBoundingClientRect().right>innerWidth).map(n=>n.tagName).slice(0,20)})")
@@ -234,6 +234,9 @@ echo 'fixture session';
             with sqlite3.connect(root / "fixture.sqlite") as db:
                 db.execute("UPDATE user SET auth='edit-page' WHERE id=1")
             assert get(admin, ADMIN)[0] == 403
+            assert not any(n in get(anon, "/?fixture_report=1")[2] for n in NATIVE)
+            with sqlite3.connect(root / "fixture.sqlite") as db:
+                db.execute("DELETE FROM meta WHERE type='dp-private' AND cle='native_mode'")
             report_body = get(anon, "/?fixture_report=1")[2]
             assert all(n in report_body for n in NATIVE), {n: n in report_body for n in NATIVE}
             print("Translucide actual source: native hook, real session authorization, SQLite audit, report/block OK")
