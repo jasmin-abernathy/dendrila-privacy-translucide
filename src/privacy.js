@@ -41,12 +41,44 @@
     b.addEventListener('click', fn);
     return b;
   };
+  const frames = new WeakMap();
+  function policy(s) {
+    try {
+      if (typeof s.policy !== 'string') return;
+      const url = new URL(s.policy, location.href);
+      if (url.protocol === 'https:' || url.origin === location.origin) {
+        const a = el('a','Confidentialité'); a.href = url.href; return a;
+      }
+    } catch {}
+  }
+  function frame(t,s) {
+    if (!t.content.querySelector('iframe,img,video,audio,object,embed')) return;
+    let f = frames.get(t);
+    const c = active.find(x => x.id === s.category);
+    if (!f) {
+      const box = el('div'); box.setAttribute('data-dp-context','');
+      const info = el('p',s.name+' — '+c.description);
+      services.filter(x=>x.category===c.id).forEach(x=>{
+        const row=el('span',x.name+' : '+x.description+' ', 'dp-desc'), a=policy(x);
+        if(a) row.append(a);
+        info.append(row);
+      });
+      const b = button('',()=>save({...choices,[c.id]:!choices[c.id]}));
+      b.disabled = gpc;
+      box.append(info,b);
+      t.before(box); f={box,b}; frames.set(t,f);
+    }
+    const label = gpc ? 'Refus imposé par votre navigateur' : (choices[c.id]?'Retirer l’autorisation : ':'Autoriser : ')+c.label;
+    if(f.b.textContent!==label) f.b.textContent=label;
+    f.box.classList.toggle('dp-loaded',!!choices[c.id]);
+  }
   // Only developer-authored inert templates are executable. Never consume untrusted editorial HTML as scripts.
   function activate() {
     document.querySelectorAll('template[data-dp-service]').forEach(t => {
-      if (inserted.has(t)) return;
       const s = services.find(x => x.id === t.dataset.dpService);
-      if (!s || !choices[s.category] || gpc) return;
+      if (!s) return;
+      frame(t,s);
+      if (inserted.has(t) || !choices[s.category] || gpc) return;
       // Construct scripts explicitly so browsers execute them only after the choice.
       const copy = t.content.cloneNode(true);
       const scripts = [...copy.querySelectorAll('script')];
@@ -124,15 +156,7 @@
     copy.append(el('strong', c.label), el('span', c.description, 'dp-desc'));
     services.filter(s => s.category === c.id).forEach(s => {
       const row = el('span', s.name + ' : ' + s.description, 'dp-desc');
-      if (typeof s.policy === 'string') {
-        try {
-          const url = new URL(s.policy, location.href);
-          if (url.protocol === 'https:' || url.origin === location.origin) {
-            const a = el('a','Confidentialité');
-            a.href = url.href; row.append(' — ', a);
-          }
-        } catch {}
-      }
+      const a = policy(s); if (a) row.append(' — ',a);
       copy.append(row);
     });
     label.append(input,copy); controls.append(label);
@@ -170,7 +194,7 @@
       } else {
         status.textContent = 'Vos choix ne peuvent pas être enregistrés ; les services facultatifs restent bloqués.';
       }
-      open(false); return;
+      activate(); open(false); return;
     }
     receipt = updated; choices = next;
     if (keys.some(k => previous[k] && !next[k])) {
