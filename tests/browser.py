@@ -44,6 +44,13 @@ with sync_playwright() as p:
         panel.wait_for(state="hidden")
         assert not any("fixture" in x for x in hits)
         page.get_by_role("button",name="Gérer mes choix de confidentialité").click()
+        choice = panel.locator(".dp-choice").first
+        before = choice.evaluate("e=>getComputedStyle(e).backgroundColor")
+        page.get_by_role("checkbox").nth(0).check()
+        assert choice.evaluate("e=>getComputedStyle(e).backgroundColor") != before
+        assert choice.locator("input+span").evaluate("e=>getComputedStyle(e).fontWeight") == "600"
+        page.get_by_role("checkbox").nth(0).uncheck()
+        assert choice.evaluate("e=>getComputedStyle(e).backgroundColor") == before
         page.get_by_role("checkbox").nth(0).check()
         page.get_by_role("button",name="Enregistrer mes choix").click()
         page.wait_for_function("window.dendrilaMediaLoaded === true && window.dendrilaMapInitialized === true")
