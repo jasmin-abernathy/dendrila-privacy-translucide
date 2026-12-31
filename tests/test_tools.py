@@ -33,6 +33,18 @@ class Tests(unittest.TestCase):
             self.assertTrue(any(x["value"]=="tile.openstreetmap.org" for x in r["findings"]))
             self.assertNotIn("secret",str(r))
             self.assertNotIn("private",str(r))
+    def test_malformed_links_do_not_hide_other_findings(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root/"page.html").write_text('<a href="https://[invalid/">Lien</a>'
+                '<iframe src="https://www.openstreetmap.org/export/embed.html"></iframe>'
+                '<a href="/page?utm_user%40private.test=hidden&utm_source=private">Lien</a>')
+            result = scan(root, "example.test")
+            self.assertFalse(result["skipped"])
+            self.assertTrue(any(x["type"] == "URL malformée" for x in result["findings"]))
+            self.assertTrue(any(x["type"] == "iframe:src" for x in result["findings"]))
+            self.assertTrue(any("utm_source" in x["value"] for x in result["findings"]))
+            self.assertNotIn("private", str(result))
     def test_browser_redaction(self):
         r=request_record("https://tile.openstreetmap.org/a?user=private","image","example.test")
         self.assertTrue(r["external"])

@@ -1,6 +1,20 @@
 # Dendrila Privacy pour Translucide
 
-Version 0.2.5 — alpha indépendante de Le Potager du Web, compatible par conception avec les thèmes PHP et sites statiques. Ce n'est pas une extension officielle du collectif Translucide. Aucun fichier du cœur du CMS n'est modifié. GPL-2.0-or-later.
+Version 0.2.5 — alpha indépendante développée par Le Potager du Web. Ce module de thème n’est ni une extension officielle ni une version dérivée du CMS Translucide. Aucun fichier du cœur du CMS n’est modifié. Le code de Dendrila Privacy est publié sous [GPL-2.0-or-later](LICENSE).
+
+**Pourquoi un module à part ?** La [charte de contribution de Translucide](https://framagit.org/translucide/Translucide/-/blob/master/contributing.md) privilégie un cœur léger, sans dépendance superflue, et des modules de thème pour les besoins non essentiels. Un site sans traceurs facultatifs n’a pas à conserver un gestionnaire de consentement. Dendrila Privacy peut servir à l’audit ponctuel, puis être retiré si le site ne dépend pas de son mécanisme de consentement. Il a été développé avec assistance d’IA, contrairement au mode de contribution au cœur préconisé par Translucide ; il est donc proposé séparément, sans demande d’intégration au CMS.
+
+### Poids et périmètre
+
+| Fichiers installables (0.2.5) | Poids |
+| --- | ---: |
+| Module complet, hors configuration propre au site | 46 484 octets |
+| CSS et JavaScript publics minimisés | 10 097 octets |
+| CSS et JavaScript publics, gzip (niveau 9, hors HTML/configuration et en-têtes HTTP) | 4 093 octets |
+
+Aucune dépendance d’exécution supplémentaire et aucune télémétrie du module. Les outils de développement et les tests restent hors du dossier installé. Si aucun service facultatif n’est déclaré, les deux ressources publiques ne sont pas injectées ; le hook effectue toutefois une lecture locale des paramètres de neutralisation. Les chiffres ci-dessus ne représentent pas une mesure de l’empreinte environnementale ni le coût des services externes.
+
+**État :** alpha testée sur le thème par défaut et SQLite ; les autres thèmes, bases de données et modes d’export statique demandent une recette propre à chaque site. L'installation est destinée à des personnes ayant accès aux fichiers du thème. Voir [les limites](#limites--recette-avant-production).
 
 ## Principe : supprimer avant de demander
 
@@ -19,11 +33,11 @@ Dendrila Privacy est un **module de thème**, pas un plugin WordPress ni une ext
 - Un accès SFTP, SSH ou gestionnaire de fichiers de l'hébergeur suffit. **Node.js, npm, Python et WordPress ne sont pas nécessaires** pour installer les fichiers prêts à l'emploi.
 - Testez d'abord sur une copie de votre site ; sauvegardez le `config.php` principal, le thème et la base.
 
-Vous pouvez essayer le fonctionnement sur le [laboratoire de démonstration](https://test-translucide.lepotager.org/), avec une carte et un traceur locaux factices.
+Vous pouvez essayer le fonctionnement sur le [laboratoire de démonstration](https://test-translucide.lepotager.org/), avec des scénarios de démonstration locaux et des exemples d’intégrations externes ; n’autorisez ces dernières que si vous souhaitez effectivement les charger.
 
 ### 1. Télécharger le module
 
-Dans le [dépôt GitHub](https://github.com/jasmin-abernathy/dendrila-privacy-translucide), utilisez **Code → Download ZIP** (un accès au dépôt est nécessaire). Décompressez l'archive. Seul le dossier `module/` est nécessaire pour l'installation : ne transférez pas `src/`, `tools/`, `tests/`, l'archive de test du CMS ou les dépendances de construction sur le serveur.
+Dans le [dépôt GitHub](https://github.com/jasmin-abernathy/dendrila-privacy-translucide), utilisez **Code → Download ZIP** (aucun compte GitHub requis). Décompressez l'archive. Seul le dossier `module/` est nécessaire pour l'installation : ne transférez pas `src/`, `tools/`, `tests/`, l'archive de test du CMS ou les dépendances de construction sur le serveur.
 
 ### 2. Repérer le thème et copier les fichiers
 
@@ -83,7 +97,8 @@ Si votre site utilise `ip_security` (restriction IP personnalisée), l'accès à
 
 Par défaut, le mode `report` **ne bloque rien automatiquement**. Il permet de recenser les services sans perturber le site. Si l'audit signale des intégrations natives Google Analytics, Plausible, Matomo ou Facebook à neutraliser, sélectionnez **Neutraliser les intégrations natives** dans la page privée et enregistrez. Ce choix enregistré prend le dessus sur `native_mode` du fichier de configuration.
 
-dans le `config.php` **du module**. Cette option désactive leur intégration native dans le rendu public, sans réécrire la configuration du CMS ni les connexions sociales côté serveur. Vérifiez le fonctionnement des services que vous souhaitez conserver, notamment Facebook. Pour réintroduire un service soumis à consentement, configurez-le dans Dendrila et installez un template inerte. Le module ne transforme pas automatiquement les liens ou cartes existants.
+
+Cette option désactive leur intégration native dans le rendu public, sans réécrire la configuration du CMS ni les connexions sociales côté serveur. Vérifiez le fonctionnement des services que vous souhaitez conserver, notamment Facebook. Pour réintroduire un service soumis à consentement, configurez-le dans Dendrila et installez un template inerte. Le module ne transforme pas automatiquement les liens ou cartes existants.
 
 **Exemple complet pour une carte facultative.** Dans le `config.php` du module, déclarez la finalité et le service (adaptez les informations à la carte réellement utilisée) :
 
@@ -163,7 +178,7 @@ python3 -m playwright install chromium
 python3 tools/browser_audit.py https://mon-site.fr/ --authorized --output audit-reseau.json
 ~~~
 
-Cet outil déclenche de vraies requêtes, y compris vers des fournisseurs tiers présents sur le site. Il ne clique sur aucun lien, n'accepte aucun consentement, ne remplit aucun formulaire et ne garde pas les valeurs des cookies ou les URLs complètes. Il liste les domaines réellement sollicités, le type de ressource, les noms et attributs des cookies et les noms des clés de stockage accessibles. Une carte peut transmettre des données sans cookie ; les requêtes de tuiles sont donc signalées. Tester séparément les pages contenant une carte, vidéo ou formulaire. Les liens sortants ne sont pas suivis automatiquement : les indications de l'audit statique doivent être interprétées selon leur comportement. Ne pas utiliser sur des pages privées ou non autorisées.
+Cet outil déclenche de vraies requêtes, y compris vers des fournisseurs tiers présents sur le site. Il ne clique sur aucun lien, n'accepte aucun consentement, ne remplit aucun formulaire et ne garde pas les valeurs des cookies ou les URLs complètes. Il liste les domaines réellement sollicités, le type de ressource, les noms et attributs des cookies et les noms des clés de stockage accessibles. Une carte peut transmettre des données sans cookie ; les requêtes de tuiles sont donc signalées. Tester séparément les pages contenant une carte, vidéo ou formulaire. Les liens sortants ne sont pas suivis automatiquement : les indications de l'audit statique doivent être interprétées selon leur comportement. Ne pas utiliser sur des pages privées ou non autorisées. Le rapport peut contenir des noms de domaines, fichiers et clés de stockage potentiellement privés : relisez-le avant de le partager.
 
 ## Documentation légale
 
@@ -183,7 +198,7 @@ Compléter les champs manquants et vérifier les informations avant publication 
 - Le reçu local contient uniquement la version, la date et les choix. Il ne constitue pas un registre opposable côté responsable de traitement. Conserver les versions des configurations, captures des interfaces et preuves des tests ; une stratégie de preuve complémentaire et proportionnée peut être nécessaire.
 - La durée de 180 jours est une valeur de conception inspirée des recommandations CNIL, à adapter si nécessaire.
 - Ni certification RGPD, ni conformité RGAA attestée, ni intégration officielle. Aucune télémétrie du module.
-- La recette automatisée utilise le code Translucide fourni (commit 98ca035af8b8067b674c059e04b5f24a2809876f), une base SQLite factice et le thème par défaut. Une recette sur une copie de chaque thème réel, les réglages spécifiques de l’hébergement et les requêtes réseau restent requises avant production. L’audit d’administration se limite à 1 000 lignes par table, 200 fichiers et 5 000 résultats ; il peut manquer des références construites dynamiquement ou hors de ces zones.
+- La recette automatisée utilise le code Translucide fourni (commit 98ca035af8b8067b674c059e04b5f24a2809876f), une base SQLite factice et le thème par défaut (voir [provenance de la fixture](tests/fixtures/README.md)). Une recette sur une copie de chaque thème réel, les réglages spécifiques de l’hébergement et les requêtes réseau restent requises avant production. L’audit d’administration se limite à 1 000 lignes par table, 200 fichiers et 5 000 résultats ; il peut manquer des références construites dynamiquement ou hors de ces zones.
 
 Sources : [CNIL — cookies et traceurs](https://www.cnil.fr/fr/cookies-et-autres-traceurs/regles/cookies/comment-mettre-mon-site-web-en-conformite), [mesure d'audience](https://www.cnil.fr/fr/cookies-solutions-pour-les-outils-de-mesure-daudience), [Translucide](https://framagit.org/translucide/Translucide), [charte de contribution (sans IA)](https://framagit.org/translucide/Translucide/-/blob/master/contributing.md), [Dendrila Privacy WordPress](https://github.com/jasmin-abernathy/dendrila-privacy).
 
@@ -211,7 +226,7 @@ python3 tests/browser.py
 python3 tests/translucide.py
 ~~~
 
-La recette navigateur utilise uniquement des services locaux factices, en six largeurs d'écran. Elle couvre blocage initial, refus conservé, consentement granulaire, acceptation globale, retrait, version de politique et GPC. PHP 7.4+ visé ; test sur version disponible en CI.
+La recette navigateur utilise uniquement des services locaux factices, en six largeurs d'écran. Elle couvre blocage initial, refus conservé, consentement granulaire, acceptation globale, retrait, version de politique et GPC. PHP 7.4+ visé ; test sur la version disponible en CI, sans garantie de compatibilité sur toutes les versions.
 
 ### Pages légales (France)
 
@@ -227,3 +242,7 @@ Sur Translucide, le bouton « Gérer mes choix de confidentialité » reste flot
 Les contenus visuels différés (cartes, images, vidéos et autres médias dans un `template[data-dp-service]`) affichent un cadre avec un bouton d’autorisation ou de retrait pour leur finalité. Le cadre décrit les services de la finalité et donne accès à leur politique lorsqu’elle est renseignée. Les scripts seuls n’affichent pas de cadre. Le choix est enregistré comme dans le formulaire global, sans autoriser d’autres finalités ; le signal GPC reste prioritaire.
 
 La page de gestion ne contient pas les données juridiques dans son contenu éditorial : elles sont conservées dans les métadonnées privées du module. La configuration technique des catégories/services et les intégrations différées restent déclarées dans le fichier de configuration et les modèles selon les instructions ci-dessus. Sur un site statique, utilisez l'administration PHP de l'instance d'origine ; ne publiez ni ne générez statiquement la page de gestion. En cas de mise à jour, remplacez les fichiers du module sans écraser `config.php`, puis créez la page privée depuis l'administration existante.
+
+## Contribution et sécurité
+
+Les retours sur ce projet indépendant sont bienvenus via [les issues du dépôt](https://github.com/jasmin-abernathy/dendrila-privacy-translucide/issues). Voir [CONTRIBUTING.md](CONTRIBUTING.md) et [SECURITY.md](SECURITY.md). Ne publiez pas de contenu privé, de configuration réelle, de rapport brut ni de secret.

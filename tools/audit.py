@@ -48,6 +48,15 @@ KNOWN = {
     "stripe.com": "Stripe",
     "paypal.com": "PayPal",
 }
+TRACKING = re.compile(r"utm_[a-z0-9_]{1,30}\Z", re.I)
+CLICK_IDS = {"gclid", "fbclid", "msclkid", "dclid", "ttclid", "mc_eid", "_ga", "igshid", "yclid"}
+
+
+def tracking_names(query):
+    return sorted({k.lower() for k, _ in parse_qsl(query, keep_blank_values=True)
+                   if TRACKING.fullmatch(k) or k.lower() in CLICK_IDS})
+
+
 STORAGE = re.compile(r"\b(?:document\.cookie|set_cookie\s*\(|setcookie\s*\(|localStorage|sessionStorage|indexedDB|navigator\.sendBeacon)\b", re.I)
 
 
@@ -74,20 +83,25 @@ class Audit(HTMLParser):
             value = attrs.get(attr) or ""
             if attr == "href" and tag not in ("a", "area", "link", "image", "use"):
                 continue
-            if attr == "href" and tag in ("a", "area") and value and not value.startswith("//") and not urlsplit(value).scheme:
-                parsed = urlsplit(value)
-                tracking = sorted({k.lower() for k, _ in parse_qsl(parsed.query, keep_blank_values=True)
-                                   if k.lower().startswith("utm_") or k.lower() in ("gclid","fbclid","msclkid","dclid","ttclid","mc_eid","_ga","igshid","yclid")})
-                if tracking:
-                    self.add("paramètres de suivi", "lien local (" + ", ".join(tracking) + ")", state="suivi potentiel au clic")
+            if attr == "href" and tag in ("a", "area") and value and not value.startswith("//"):
+                try:
+                    parsed = urlsplit(value)
+                except ValueError:
+                    parsed = None
+                    self.add("URL malformée", "lien à vérifier", state="indice statique")
+                if parsed and not parsed.scheme:
+                    tracking = tracking_names(parsed.query)
+                    if tracking:
+                        self.add("paramètres de suivi", "lien local (" + ", ".join(tracking) + ")", state="suivi potentiel au clic")
             for raw in re.findall(r"(?:https?:)?//[^\s,<>\"]+", value):
                 try:
-                    host = urlsplit("https:" + raw if raw.startswith("//") else raw).hostname
+                    parsed = urlsplit("https:" + raw if raw.startswith("//") else raw)
+                    host = parsed.hostname
                 except ValueError:
+                    self.add("URL malformée", "référence à vérifier", state="indice statique")
                     continue
                 if not host:
                     continue
-                parsed = urlsplit("https:" + raw if raw.startswith("//") else raw)
                 service = classify(host)
                 if host == "google.com" or host.endswith(".google.com"):
                     if parsed.path.startswith("/maps"):
@@ -97,8 +111,7 @@ class Audit(HTMLParser):
                 if host != self.host:
                     self.add(tag + ":" + attr, host, service, state)
                 # Report names, never tracking identifiers or query values.
-                tracking = sorted({k.lower() for k, _ in parse_qsl(parsed.query, keep_blank_values=True)
-                                   if k.lower().startswith("utm_") or k.lower() in ("gclid","fbclid","msclkid","dclid","ttclid","mc_eid","_ga","igshid","yclid")})
+                tracking = tracking_names(parsed.query)
                 if tracking:
                     self.add("paramètres de suivi", host + " (" + ", ".join(tracking) + ")", service, "suivi potentiel au clic ou au chargement")
                 if attr == "ping":
