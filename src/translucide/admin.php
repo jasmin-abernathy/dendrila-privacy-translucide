@@ -35,17 +35,38 @@ if (!dp_t_is_admin()) {
 $cfg = dp_t_config();
 $native = dp_t_native();
 require_once __DIR__ . '/legal.php';
+require_once __DIR__ . '/settings.php';
+$settings = dp_t_settings_read();
+$hasPage = dp_t_has_settings_page();
 $legal = null;
 $legalError = false;
+$notice = '';
 if (empty($_SESSION['dp_legal_token'])) $_SESSION['dp_legal_token'] = bin2hex(random_bytes(32));
-if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['create_legal'])) {
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && (isset($_POST['create_legal']) || isset($_POST['save_settings']) || isset($_POST['create_settings']))) {
     if (!is_string($_POST['legal_token'] ?? null) || !hash_equals($_SESSION['dp_legal_token'], $_POST['legal_token'])) {
         http_response_code(403);
         exit('Requête refusée.');
     }
-    try { $legal = dp_t_legal_create($cfg, isset($_POST['sales'])); }
+    try {
+        if (isset($_POST['create_settings'])) {
+            $notice = dp_t_settings_create();
+            $hasPage = true;
+        } elseif (isset($_POST['save_settings'])) {
+            if (!$hasPage || !is_array($_POST['settings'] ?? null)) throw new RuntimeException('Paramètres indisponibles.');
+            $settings = dp_t_settings_save($_POST['settings']);
+            $cfg = dp_t_config();
+            $notice = 'Paramètres enregistrés.';
+        } else {
+            if ($hasPage && is_array($_POST['settings'] ?? null)) {
+                dp_t_page_rights();
+                $settings = dp_t_settings_save($_POST['settings']);
+                $cfg = dp_t_config();
+            }
+            $legal = dp_t_legal_create($cfg, $settings['sales'] ?? isset($_POST['sales']), $settings, isset($_POST['refresh_legal']));
+        }
+    }
     catch (DomainException $e) { $legalError = 'Droits Translucide de création et de modification de pages requis.'; }
-    catch (Throwable $e) { $legalError = 'Création interrompue. Vérifiez le thème, la langue et les pages existantes.'; }
+    catch (Throwable $e) { $legalError = 'Action interrompue. Vérifiez le thème, la langue, les droits et les champs.'; }
 }
 
 $mode = ($cfg['native_mode'] ?? 'report') === 'block' ? 'block' : 'report';
@@ -62,18 +83,38 @@ $home = $home === '//' ? '/' : $home;
 ?>
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dendrila Privacy — administration</title><link rel="stylesheet" href="<?= $e($assets) ?>/translucide/admin.css?v=0.2.1">
+<title>Dendrila Privacy — administration</title><link rel="stylesheet" href="<?= $e($assets) ?>/translucide/admin.css?v=0.2.4">
 </head><body>
-<header><div class="wrap"><a class="back" href="<?= $e($home) ?>">← Retour au site</a><h1>Dendrila Privacy</h1><p>Audit et pages légales</p></div></header>
+<header><div class="wrap"><a class="back" href="<?= $e($home) ?>">← Retour au site</a><h1>Dendrila Privacy</h1><p>Paramètres, audit et pages légales</p></div></header>
 <main class="wrap">
+<nav class="panel"><a href="#settings">Paramètres</a> · <a href="#audit">Audit</a> · <a href="#legal">Pages légales</a></nav>
+<section class="panel" id="settings">
+<h2>Page de paramétrage privée</h2>
+<?php if (!$hasPage): ?>
+<p>Créez la page privée dans Translucide. Elle sera accessible depuis le lien Dendrila Privacy en bas de chaque page lorsque vous êtes connecté avec les droits administrateur.</p>
+<form method="post"><input type="hidden" name="legal_token" value="<?= $e($_SESSION['dp_legal_token']) ?>"><button name="create_settings" value="1">Créer la page de paramétrage</button></form>
+<?php else: ?>
+<p><a href="<?= $e(dp_t_settings_url()) ?>">Ouvrir la page de paramétrage privée</a>. Les informations ne sont pas incluses dans les pages publiques avant génération et publication des brouillons.</p>
+<form method="post"><input type="hidden" name="legal_token" value="<?= $e($_SESSION['dp_legal_token']) ?>">
+<p><label for="dp-mode">Intégrations natives</label><select id="dp-mode" name="settings[native_mode]"><option value="report"<?= $mode === 'report' ? ' selected' : '' ?>>Audit (sans blocage automatique)</option><option value="block"<?= $mode === 'block' ? ' selected' : '' ?>>Neutraliser les intégrations natives</option></select><small> Le mode audit ne bloque pas les intégrations natives ; utilisez-le pour diagnostiquer.</small></p>
+<h3>Informations légales</h3>
+<?php foreach (dp_t_settings_fields() as $key=>$label): ?><p><label for="dp-<?= $e($key) ?>"><?= $e($label) ?></label><textarea id="dp-<?= $e($key) ?>" name="settings[<?= $e($key) ?>]" rows="2" maxlength="3000"><?= $e($settings[$key] ?? '') ?></textarea></p><?php endforeach; ?>
+<p><label><input type="checkbox" name="settings[sales]" value="1"<?= !empty($settings['sales']) ? ' checked' : '' ?>> Vente en ligne : générer aussi les CGV</label></p>
+<p><label><input type="checkbox" name="refresh_legal" value="1"> Remplacer aussi le contenu des brouillons Dendrila encore désactivés (les modifications manuelles seront perdues si le marqueur de brouillon est conservé).</label></p>
+<button name="save_settings" value="1">Enregistrer les paramètres</button> <button name="create_legal" value="1">Enregistrer et créer les brouillons légaux</button>
+</form>
+<?php endif; ?>
+<?php if ($notice): ?><p role="status"><?= $e($notice) ?></p><?php endif; ?>
+<?php if ($legalError): ?><p role="alert"><?= $e($legalError) ?></p><?php endif; ?>
+</section>
 <section class="panel">
 <h2>Intégrations natives de Translucide</h2>
 <p class="state <?= $mode === 'block' ? 'protected' : 'attention' ?>"><?= $mode === 'block' ? 'Neutralisation du rendu public activée' : 'Mode audit : intégrations natives inchangées' ?></p>
 <?php if (!$native): ?><p>Aucun service natif optionnel renseigné dans la configuration.</p><?php else: ?>
 <ul class="native"><?php foreach ($native as $item): ?><li><strong><?= $e($item['name']) ?></strong><span><?= $e($item['note']) ?></span></li><?php endforeach; ?></ul><?php endif; ?>
-<p>Le réglage <code>native_mode</code> dans la configuration du module permet de neutraliser ces intégrations. Les services tiers ajoutés directement aux modèles ou aux contenus doivent être vérifiés séparément.</p>
+<p>La page de paramétrage permet de neutraliser ces intégrations. Les services tiers ajoutés directement aux modèles ou aux contenus doivent être vérifiés séparément.</p>
 </section>
-<section class="panel">
+<section class="panel" id="audit">
 <h2>Liens, cartes et traceurs</h2>
 <p>Analyse locale des contenus, menus, zones globales et fichiers du thème. Aucun site tiers n’est contacté.</p>
 <form id="audit-form" method="get"><input type="hidden" name="scan" value="1"><button type="submit">Lancer l’audit</button> <output id="audit-status" role="status"></output></form>
@@ -90,10 +131,10 @@ $home = $home === '//' ? '/' : $home;
 <?php endif; ?>
 <p class="note">Un lien externe seul ne prouve pas un suivi. Une carte intégrée, une vignette distante, un pixel ou une tuile cartographique peut transmettre des données avant interaction, même sans cookie. Vérifiez les requêtes réelles avant de conclure.</p>
 </section>
-<section class="panel">
+<section class="panel" id="legal">
 <h2>Pages légales — site français</h2>
 <p>Créer les brouillons de mentions légales, de confidentialité et de cookies. Ils restent désactivés et ne remplacent jamais une page existante au même permalien. Vérifiez les obligations propres à votre activité, complétez les champs, puis publiez et ajoutez les liens au pied de page dans Translucide.</p>
-<form method="post"><input type="hidden" name="legal_token" value="<?= $e($_SESSION['dp_legal_token']) ?>"><p><label><input type="checkbox" name="sales" value="1"> Ajouter un brouillon de CGV (vente en ligne)</label></p><button name="create_legal" value="1">Créer les brouillons légaux</button></form>
+<p>Pour générer les pages, <a href="#settings">renseignez les paramètres</a> ci-dessus.</p><?php if (!$hasPage): ?><form method="post"><input type="hidden" name="legal_token" value="<?= $e($_SESSION['dp_legal_token']) ?>"><p><label><input type="checkbox" name="sales" value="1"> Ajouter les CGV</label></p><button name="create_legal" value="1">Créer les brouillons vides</button></form><?php endif; ?>
 <?php if ($legalError): ?><p role="alert"><?= $e($legalError) ?></p><?php elseif ($legal !== null): ?><ul><?php foreach ($legal as $slug=>[$title,$message]): ?><li><a href="<?= $e($home.$slug) ?>"><?= $e($title) ?></a> : <?= $e($message) ?></li><?php endforeach; ?></ul><?php endif; ?>
 <p><a href="https://entreprendre.service-public.gouv.fr/vosdroits/F37351" rel="noreferrer">Obligations officielles</a> · <a href="https://www.cnil.fr/fr/rgpd-de-quoi-parle-t-on" rel="noreferrer">CNIL</a></p>
 </section>

@@ -146,6 +146,33 @@ echo 'fixture session';
                 drafts = db.execute("SELECT state,url FROM content WHERE url!='index'").fetchall()
                 assert len(drafts) == 4 and all(state == "deactivate" for state, _ in drafts)
             assert get(anon, "/mentions-legales")[0] == 503
+            settings_url = "/dendrila-privacy-parametres"
+            def settings_post(path, fields):
+                params = urllib.parse.urlencode({"legal_token":token,**fields}).encode()
+                try:
+                    with admin.open(urllib.request.Request(url+path,data=params,headers={"User-Agent":"Privacy integration fixture"})) as response:
+                        return response.status,response.read().decode()
+                except urllib.error.HTTPError as error:
+                    return error.code,error.read().decode()
+            assert "Page privée créée" in settings_post(ADMIN,{"create_settings":"1"})[1]
+            assert "Page privée déjà disponible" in settings_post(ADMIN,{"create_settings":"1"})[1]
+            assert settings_url in get(admin, "/")[2]
+            assert settings_url not in get(anon, "/")[2]
+            assert get(anon,settings_url)[0] == 403
+            assert get(editor,settings_url)[0] == 403
+            assert get(admin,settings_url)[0] == 200
+            assert "Paramètres enregistrés" in settings_post(settings_url,{"save_settings":"1","settings[editor]":"Private fixture <script>bad</script>","settings[native_mode]":"block"})[1]
+            assert "Private fixture &lt;script&gt;" in get(admin,settings_url)[2]
+            assert "Private fixture" not in get(anon,"/")[2]
+            result = settings_post(settings_url,{"create_legal":"1","refresh_legal":"1","settings[editor]":"Private fixture <script>bad</script>","settings[native_mode]":"block"})
+            assert "Brouillon actualisé" in result[1]
+            with sqlite3.connect(root / "fixture.sqlite") as db:
+                saved = db.execute("SELECT content FROM content WHERE url='mentions-legales'").fetchone()[0]
+                assert "Private fixture &lt;script&gt;" in saved and "<script>bad</script>" not in saved
+                db.execute("UPDATE content SET state='active' WHERE url='dendrila-privacy-parametres'")
+            assert get(anon,settings_url)[0] == 403
+            with sqlite3.connect(root / "fixture.sqlite") as db:
+                db.execute("UPDATE content SET state='deactivate' WHERE url='dendrila-privacy-parametres'")
             # Real browser on the actual CMS. No request may leave the test server.
             from playwright.sync_api import sync_playwright
             with sync_playwright() as pw:
