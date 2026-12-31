@@ -34,6 +34,19 @@ if (!dp_t_is_admin()) {
 }
 $cfg = dp_t_config();
 $native = dp_t_native();
+require_once __DIR__ . '/legal.php';
+$legal = null;
+$legalError = false;
+if (empty($_SESSION['dp_legal_token'])) $_SESSION['dp_legal_token'] = bin2hex(random_bytes(32));
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['create_legal'])) {
+    if (!is_string($_POST['legal_token'] ?? null) || !hash_equals($_SESSION['dp_legal_token'], $_POST['legal_token'])) {
+        http_response_code(403);
+        exit('Requête refusée.');
+    }
+    try { $legal = dp_t_legal_create($cfg, isset($_POST['sales'])); }
+    catch (Throwable $e) { $legalError = true; }
+}
+
 $mode = ($cfg['native_mode'] ?? 'report') === 'block' ? 'block' : 'report';
 $report = null;
 $error = false;
@@ -50,7 +63,7 @@ $home = $home === '//' ? '/' : $home;
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dendrila Privacy — administration</title><link rel="stylesheet" href="<?= $e($assets) ?>/translucide/admin.css?v=0.2.1">
 </head><body>
-<header><div class="wrap"><a class="back" href="<?= $e($home) ?>">← Retour au site</a><h1>Dendrila Privacy</h1><p>Audit de confidentialité</p></div></header>
+<header><div class="wrap"><a class="back" href="<?= $e($home) ?>">← Retour au site</a><h1>Dendrila Privacy</h1><p>Audit et pages légales</p></div></header>
 <main class="wrap">
 <section class="panel">
 <h2>Intégrations natives de Translucide</h2>
@@ -75,6 +88,13 @@ $home = $home === '//' ? '/' : $home;
 <?php endif; ?>
 <?php endif; ?>
 <p class="note">Un lien externe seul ne prouve pas un suivi. Une carte intégrée, une vignette distante, un pixel ou une tuile cartographique peut transmettre des données avant interaction, même sans cookie. Vérifiez les requêtes réelles avant de conclure.</p>
+</section>
+<section class="panel">
+<h2>Pages légales — site français</h2>
+<p>Créer les brouillons de mentions légales, de confidentialité et de cookies. Ils restent désactivés et ne remplacent jamais une page existante au même permalien. Vérifiez les obligations propres à votre activité, complétez les champs, puis publiez et ajoutez les liens au pied de page dans Translucide.</p>
+<form method="post"><input type="hidden" name="legal_token" value="<?= $e($_SESSION['dp_legal_token']) ?>"><p><label><input type="checkbox" name="sales" value="1"> Ajouter un brouillon de CGV (vente en ligne)</label></p><button name="create_legal" value="1">Créer les brouillons légaux</button></form>
+<?php if ($legalError): ?><p role="alert">Création interrompue. Vérifiez le thème, la langue et les pages existantes.</p><?php elseif ($legal !== null): ?><ul><?php foreach ($legal as $slug=>[$title,$message]): ?><li><a href="<?= $e($home.$slug) ?>"><?= $e($title) ?></a> : <?= $e($message) ?></li><?php endforeach; ?></ul><?php endif; ?>
+<p><a href="https://entreprendre.service-public.gouv.fr/vosdroits/F37351" rel="noreferrer">Obligations officielles</a> · <a href="https://www.cnil.fr/fr/rgpd-de-quoi-parle-t-on" rel="noreferrer">CNIL</a></p>
 </section>
 <section class="panel">
 <h2>Cookies nécessaires à documenter</h2>

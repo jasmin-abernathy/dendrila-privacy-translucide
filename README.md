@@ -1,6 +1,6 @@
 # Dendrila Privacy pour Translucide
 
-Version 0.2.2 — alpha indépendante de Le Potager du Web, compatible par conception avec les thèmes PHP et sites statiques. Ce n'est pas une extension officielle du collectif Translucide. Aucun fichier du cœur du CMS n'est modifié. GPL-2.0-or-later.
+Version 0.2.3 — alpha indépendante de Le Potager du Web, compatible par conception avec les thèmes PHP et sites statiques. Ce n'est pas une extension officielle du collectif Translucide. Aucun fichier du cœur du CMS n'est modifié. GPL-2.0-or-later.
 
 ## Principe : supprimer avant de demander
 
@@ -210,3 +210,7 @@ python3 tests/translucide.py
 ~~~
 
 La recette navigateur utilise uniquement des services locaux factices, en six largeurs d'écran. Elle couvre blocage initial, refus conservé, consentement granulaire, acceptation globale, retrait, version de politique et GPC. PHP 7.4+ visé ; test sur version disponible en CI.
+
+### Pages légales (France)
+
+Dans Dendrila Privacy → administration, cliquez sur **Créer les brouillons légaux**. Trois pages désactivées sont créées (mentions légales, confidentialité et cookies), et un modèle de CGV si vous cochez la vente en ligne. Les permaliens existants ne sont pas écrasés. Complétez les champs, vérifiez les obligations de votre activité et publiez depuis Translucide, puis ajoutez les liens au pied de page. Les modèles ne garantissent pas la conformité.

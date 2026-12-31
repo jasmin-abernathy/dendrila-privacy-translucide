@@ -73,7 +73,7 @@ require __DIR__.'/config.php';
 require __DIR__.'/api/function.php';
 require __DIR__.'/api/db.php';
 $id = (int)($_GET['id'] ?? 0);
-token($id, 'fixture@example.invalid', $id === 1 ? 'edit-admin' : 'edit-page');
+token($id, 'fixture@example.invalid', $id === 1 ? 'edit-admin,add-page,edit-page' : 'edit-page');
 if (isset($_GET['expired'])) $_SESSION['expires'] = time()-1;
 echo 'fixture session';
 """)
@@ -88,7 +88,7 @@ echo 'fixture session';
                 db.execute(f'CREATE TABLE IF NOT EXISTS "{table}" ({body})')
             db.execute("INSERT INTO content (state,lang,tpl,url,title,content,user_insert,date_insert) VALUES ('active','fr','page','index','Fixture',?,1,'2026-12-30')", (json.dumps(DATA),))
             db.execute("INSERT INTO meta (id,type,cle,val) VALUES (1,'global','test',?)", ('<a href="https://bit.ly/fixture">short</a>',))
-            db.executemany("INSERT INTO user (id,auth,email,date_insert) VALUES (?,?,?,'2026-12-30')", [(1,"edit-admin","admin@example.invalid"), (2,"edit-page","editor@example.invalid")])
+            db.executemany("INSERT INTO user (id,auth,email,date_insert) VALUES (?,?,?,'2026-12-30')", [(1,"edit-admin,add-page,edit-page","admin@example.invalid"), (2,"edit-page","editor@example.invalid")])
         log = pathlib.Path(work) / "server.log"
         with log.open("w") as stream:
             server = subprocess.Popen(["php","-S",f"127.0.0.1:{port}","-t",str(root)], cwd=root, stdout=stream, stderr=stream)
@@ -130,6 +130,22 @@ echo 'fixture session';
             assert "DO_NOT_OUTPUT" not in report and "no-store" in headers["Cache-Control"]
             assert 'href="https://app.lepotager.org/soutenir/" rel="noreferrer"' in report
             assert "administration</a>" in get(admin, "/")[2]
+            import re
+            token = re.search(r'name="legal_token" value="([a-f0-9]+)"', report).group(1)
+            def legal_post(token, sales=False):
+                data = urllib.parse.urlencode({"legal_token":token,"create_legal":"1",**({"sales":"1"} if sales else {})}).encode()
+                try:
+                    with admin.open(urllib.request.Request(url+ADMIN,data=data)) as response:
+                        return response.status,response.read().decode()
+                except urllib.error.HTTPError as error:
+                    return error.code,error.read().decode()
+            assert legal_post("bad")[0] == 403
+            assert "Brouillon créé" in legal_post(token, True)[1]
+            assert "Déjà existant" in legal_post(token, True)[1]
+            with sqlite3.connect(root / "fixture.sqlite") as db:
+                drafts = db.execute("SELECT state,url FROM content WHERE url!='index'").fetchall()
+                assert len(drafts) == 4 and all(state == "deactivate" for state, _ in drafts)
+            assert get(anon, "/mentions-legales")[0] == 503
             # Real browser on the actual CMS. No request may leave the test server.
             from playwright.sync_api import sync_playwright
             with sync_playwright() as pw:
