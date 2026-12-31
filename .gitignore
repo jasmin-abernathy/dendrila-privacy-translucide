@@ -9,3 +9,27 @@ audit-reseau.json
 .venv/
 
 node_modules/
+
+# Données et configurations de sites réels : ne jamais les versionner.
+.env
+.env.*
+!.env.example
+config.php
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+*.db
+*.sql
+*.pem
+*.key
+*.p12
+*.pfx
+*.log
+backup/
+backups/
+playwright-report/
+test-results/
