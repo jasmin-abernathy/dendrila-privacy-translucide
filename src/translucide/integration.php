@@ -125,12 +125,14 @@ function dp_t_footer_markup(array $config): string
     return (string)ob_get_clean();
 }
 
-function dp_t_inject(string $html, string $markup): string
+function dp_t_inject(string $html, string $markup, string $admin = ''): string
 {
-    // Keep the entire original document byte-for-byte, apart from the appended block.
+    // Insert under the main content, before the footer. Preserve the admin link at the end.
     $pos = strripos($html, '</body>');
     if ($pos === false || stripos($html, '<html') === false || strpos($html, 'data-dp-root') !== false) {
         return $html;
     }
-    return substr($html, 0, $pos) . $markup . substr($html, $pos);
+    $html = substr_replace($html, $admin, $pos, 0);
+    $main = strripos(substr($html, 0, $pos), '</main>');
+    return substr_replace($html, $markup, $main === false ? $pos : $main, 0);
 }

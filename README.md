@@ -1,6 +1,6 @@
 # Dendrila Privacy pour Translucide
 
-Version 0.2.4 — alpha indépendante de Le Potager du Web, compatible par conception avec les thèmes PHP et sites statiques. Ce n'est pas une extension officielle du collectif Translucide. Aucun fichier du cœur du CMS n'est modifié. GPL-2.0-or-later.
+Version 0.2.5 — alpha indépendante de Le Potager du Web, compatible par conception avec les thèmes PHP et sites statiques. Ce n'est pas une extension officielle du collectif Translucide. Aucun fichier du cœur du CMS n'est modifié. GPL-2.0-or-later.
 
 ## Principe : supprimer avant de demander
 
@@ -137,6 +137,10 @@ L'identifiant `carte` doit correspondre exactement à celui du service. Ne laiss
 - **Désinstallation :** retirez la ligne `require_once` ajoutée au `config.php` principal, puis retirez le dossier `dendrila-privacy/`. Remplacez les templates et boutons Dendrila par des alternatives sûres (par exemple une carte locale ou un simple lien), sans réactiver par inadvertance les traceurs natifs. Vérifiez ces derniers et régénérez l'export statique le cas échéant.
 - **Dépannage :** en cas de page blanche ou d'erreur PHP, retirez temporairement la ligne d'inclusion, vérifiez l'arborescence et les logs PHP. En cas de 403 sur l'administration, vérifiez le compte actif, le droit `edit-admin`, la session et l'absence de restriction IP personnalisée. Si les choix n'apparaissent pas malgré des services déclarés, vérifiez leurs identifiants, les catégories, la politique CSP et le chargement de `privacy.js`.
 
+## Audit ponctuel ou gestion permanente
+
+Un site qui ne dépend pas du module pour neutraliser les traceurs ou recueillir et retirer le consentement peut réaliser un audit ponctuel, puis désinstaller le module selon la procédure ci-dessus. Il est également possible d'utiliser l'audit local sans installer l'extension. Répétez les vérifications après toute modification des intégrations. Conservez les réglages et les pages légales utiles, et vérifiez que la page de paramétrage reste désactivée. Si des services facultatifs dépendent du module pour leur blocage, conservez-le actif : un audit ponctuel ne remplace pas un mécanisme de consentement. Les composants d'administration ne sont pas téléchargés par les visiteurs.
+
 ## Audit local
 
 Python 3.10+ sur le poste du développeur, sans dépendance externe :
@@ -217,6 +221,8 @@ La recette navigateur utilise uniquement des services locaux factices, en six la
 4. Cliquez sur **Enregistrer les paramètres** pour reprendre plus tard, ou **Enregistrer et créer les brouillons légaux** pour créer trois pages désactivées (mentions légales, confidentialité et cookies) et les CGV facultatives. Les champs renseignés sont repris dans les brouillons.
 5. Les permaliens existants sont conservés par défaut. Cocher « Remplacer aussi le contenu des brouillons Dendrila encore désactivés » remplace le contenu des brouillons identifiés par leur marqueur ; ne cochez pas cette option si vous les avez personnalisés. Les pages actives ne sont jamais modifiées.
 6. Ouvrez les liens des brouillons, complétez et vérifiez les obligations propres à votre activité, publiez depuis Translucide, puis ajoutez leurs liens au pied de page. Les modèles ne garantissent pas la conformité.
+
+Sur Translucide, le bouton « Gérer mes choix de confidentialité » reste flottant en bas à gauche pendant le défilement, puis rejoint sa place sous le contenu principal avant le pied de page.
 
 Les contenus visuels différés (cartes, images, vidéos et autres médias dans un `template[data-dp-service]`) affichent un cadre avec un bouton d’autorisation ou de retrait pour leur finalité. Le cadre décrit les services de la finalité et donne accès à leur politique lorsqu’elle est renseignée. Les scripts seuls n’affichent pas de cadre. Le choix est enregistré comme dans le formulaire global, sans autoriser d’autres finalités ; le signal GPC reste prioritaire.
 
