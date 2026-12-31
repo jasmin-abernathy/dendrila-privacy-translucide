@@ -22,14 +22,15 @@ if (($dp_cfg['native_mode'] ?? 'report') === 'block') {
 }
 if (empty($ajax)) {
     $dp_markup = dp_t_footer_markup($dp_cfg);
+    $dp_admin = '';
     // Session-dependent links must not enter the static build or a shared cache.
     if (empty($GLOBALS['static']) && !empty($_SESSION['uid']) && dp_t_is_admin()) {
         header('Cache-Control: private, no-store');
-        $dp_markup .= '<p class="tc"><a href="' . dp_t_escape((dp_t_has_settings_page() ? dp_t_settings_url() : dp_t_assets() . '/translucide/admin.php')) . '">Dendrila Privacy — administration</a></p>';
+        $dp_admin = '<p class="tc"><a href="' . dp_t_escape((dp_t_has_settings_page() ? dp_t_settings_url() : dp_t_assets() . '/translucide/admin.php')) . '">Dendrila Privacy — administration</a></p>';
     }
-    if ($dp_markup !== '') {
-        ob_start(static function ($html) use ($dp_markup) {
-            return dp_t_inject($html, $dp_markup);
+    if ($dp_markup !== '' || $dp_admin !== '') {
+        ob_start(static function ($html) use ($dp_markup, $dp_admin) {
+            return dp_t_inject($html, $dp_markup, $dp_admin);
         });
     }
 }

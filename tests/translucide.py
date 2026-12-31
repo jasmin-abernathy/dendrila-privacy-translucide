@@ -113,6 +113,7 @@ echo 'fixture session';
             assert status == 200 and "Fixture privacy" in body, body[:1000]
             assert headers.get("X-DP-Fixture-Hook") == "yes"
             assert body.count("data-dp-root") == 1 and "administration</a>" not in body
+            assert body.index("data-dp-root") < body.index("</main>") < body.index("</footer>")
             assert not any(n in body for n in NATIVE)
             assert "app.lepotager.org/soutenir/" not in body
             assert get(anon, ADMIN + "?scan=1")[0] == 403
@@ -192,6 +193,25 @@ echo 'fixture session';
                     assert boxes[2]["y"] >= boxes[0]["y"] + boxes[0]["height"]
                     assert abs(boxes[0]["x"]-boxes[2]["x"]) < 1 and abs(boxes[1]["x"]-boxes[3]["x"]) < 1
                     assert not any("fixture-map.html" in hit for hit in hits)
+                    page.get_by_role("button", name="Fermer sans modifier").click()
+                    manage = page.locator("main > [data-dp-root] .dp-manage")
+                    assert manage.count() == 1
+                    page.evaluate("document.querySelector('main > section').style.minHeight='1800px'")
+                    page.evaluate("window.scrollTo(0,0)")
+                    first = manage.bounding_box()
+                    assert first["y"] + first["height"] <= 800 and first["y"] > 700, first
+                    page.evaluate("window.scrollTo(0,500)")
+                    middle = manage.bounding_box()
+                    assert abs(middle["y"]-first["y"]) <= 2 and abs(middle["x"]-first["x"]) <= 2
+                    page.evaluate("window.scrollTo(0,document.documentElement.scrollHeight)")
+                    end = manage.bounding_box()
+                    content = page.locator("main > section").bounding_box()
+                    footer = page.locator("footer").bounding_box()
+                    assert end["y"] >= content["y"] + content["height"] - 2
+                    assert end["y"] + end["height"] <= footer["y"] + 2
+                    page.evaluate("document.querySelector('main > section').style.minHeight=''")
+                    page.evaluate("window.scrollTo(0,0)")
+                    manage.click()
                     page.get_by_role("button", name="Tout accepter").click()
                     page.locator('iframe[title="Local map"]').wait_for()
                     page.wait_for_function("document.querySelector('iframe[title=\"Local map\"]')?.contentDocument?.body?.textContent?.includes('Local map')")
