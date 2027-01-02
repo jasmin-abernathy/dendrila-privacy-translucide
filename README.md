@@ -2,8 +2,7 @@
 
 Version 0.2.5 — alpha indépendante développée par Le Potager du Web. Ce module de thème n’est ni une extension officielle ni une version dérivée du CMS Translucide. Aucun fichier du cœur du CMS n’est modifié. Le code de Dendrila Privacy est publié sous [GPL-2.0-or-later](LICENSE).
 
-**Pourquoi un module à part ?** La [charte de contribution de Translucide](https://framagit.org/translucide/Translucide/-/blob/master/contributing.md) privilégie un cœur léger, sans dépendance superflue, et des modules de thème pour les besoins non essentiels. Un site sans traceurs facultatifs n’a pas à conserver un gestionnaire de consentement. Dendrila Privacy peut servir à l’audit ponctuel, puis être retiré si le site ne dépend pas de son mécanisme de consentement. Il a été développé avec assistance d’IA, contrairement au mode de contribution au cœur préconisé par Translucide ; il est donc proposé séparément, sans demande d’intégration au CMS.
-
+**Pourquoi un module à part ?** La [charte de contribution de Translucide](https://framagit.org/translucide/Translucide/-/blob/master/contributing.md) privilégie un cœur léger, sans dépendance superflue, et des modules de thème pour les besoins non essentiels. Un site sans traceurs facultatifs n’a pas à conserver un gestionnaire de consentement. Dendrila Privacy peut servir à l’audit ponctuel, puis être retiré si le site ne dépend pas de son mécanisme de consentement.
 ### Poids et périmètre
 
 | Fichiers installables (0.2.5) | Poids |
